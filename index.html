@@ -21,10 +21,10 @@
 <style>
 :root{--bg:#050302;--card:#16120F;--line:#2A2420;--edge:#3A322D;--ink:#FFFAFF;--mute:#B8B0AB;--dim:#8C847F;--acc:#FF5400;--warn:#FF7A3D;--ok:#7DD68A}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+html,body{margin:0;overscroll-behavior-y:none;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer}
-#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);box-sizing:border-box}
 main{flex:1;padding:20px 20px 110px}
 .logo{display:block;margin-bottom:18px}
 .eyebrow{font-size:13px;color:var(--mute);letter-spacing:.04em;text-transform:uppercase;font-weight:500}
