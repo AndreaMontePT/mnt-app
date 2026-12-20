@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MNT">
+<title>MNT StudioLab</title>
+
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050302">
+<!-- Il link contiene il codice personale: non va passato a siti esterni (es. font). -->
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050302;--card:#16120F;--line:#2A2420;--edge:#3A322D;--ink:#FFFAFF;--mute:#B8B0AB;--dim:#8C847F;--acc:#FF5400;--warn:#FF7A3D;--ok:#7DD68A}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+main{flex:1;padding:20px 20px 110px}
+.logo{display:block;margin-bottom:18px}
+.eyebrow{font-size:13px;color:var(--mute);letter-spacing:.04em;text-transform:uppercase;font-weight:500}
+h1{margin:4px 0 0;font-size:28px;font-weight:800;letter-spacing:-.02em}
+.stack{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.card{background:var(--card);border-radius:20px;padding:16px}
+.card.big{border-radius:24px;padding:20px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chip{font-size:12px;font-weight:800;letter-spacing:.06em;padding:0 14px;min-height:36px;border-radius:999px;border:0;background:var(--acc);color:var(--bg);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn{height:56px;border:0;border-radius:18px;background:var(--acc);color:var(--bg);font-size:17px;font-weight:800;width:100%}
+.btn.ghost{background:transparent;border:1px solid var(--edge);color:var(--ink);font-size:15px;height:52px;border-radius:16px}
+.btn[disabled]{opacity:.5}
+.link{background:none;border:0;padding:6px 0;color:var(--acc);font-weight:700;font-size:13px}
+.back{background:none;border:0;color:var(--ink);font-size:15px;padding:10px 0;display:inline-flex;align-items:center;gap:6px}
+.lbl{font-size:13px;color:var(--mute)}
+.small{font-size:12px;color:var(--mute)}
+.val{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar>div{height:8px;border-radius:4px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)}
+.in{height:52px;width:100%;border-radius:14px;border:1px solid var(--edge);background:var(--card);color:var(--ink);font-size:18px;font-weight:700;padding:0 14px;outline:none}
+.in:focus{border-color:var(--acc)}
+.in.sm{height:46px;font-size:16px;padding:0 8px;background:var(--bg);border-radius:12px}
+.in.bad{border:2px solid var(--warn)}
+select.in{appearance:none;-webkit-appearance:none}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.days button{flex:0 0 auto;min-width:56px;min-height:52px;border-radius:14px;border:1px solid var(--edge);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--mute)}
+.days button b{font-size:16px;color:var(--ink)}
+.days button.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.days button.on b{color:var(--bg)}
+.days button i{display:block;width:5px;height:5px;border-radius:3px;background:var(--ok);margin-top:3px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--edge);background:var(--card);font-weight:700;font-size:14px}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.warn{background:#2A1608;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45}
+.ok{font-size:12px;color:var(--ok)}
+table.plan{width:100%;border-collapse:collapse;font-size:15px}
+table.plan th{font-size:11px;color:var(--mute);font-weight:500;text-align:left;padding:10px 4px 6px;border-bottom:1px solid var(--line)}
+table.plan td{padding:12px 4px;border-bottom:1px solid var(--line)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#0E0B09;border-top:1px solid #221C18;padding:8px 8px calc(12px + env(safe-area-inset-bottom))}
+nav .in-nav{max-width:480px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+nav button{background:none;border:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:700;color:var(--dim)}
+nav button.on{color:var(--acc)}
+.toast{position:fixed;left:20px;right:20px;bottom:100px;max-width:440px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 16px;font-size:14px;font-weight:700;z-index:9}
+.toast.err{background:var(--warn)}
+.center{text-align:center;padding-top:120px;color:var(--mute)}
+.sq{width:22px;height:22px;border-radius:7px;background:var(--line)}
+.sq.on{background:var(--acc)}
+</style>
+</head>
+<body>
+<div id="app"><main id="main"><div class="center">Caricamento…</div></main></div>
+<nav id="nav" hidden><div class="in-nav" id="navIn"></div></nav>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+/* ---------- Collegamento al server ---------- */
+// Dentro Apps Script usa google.script.run; ospitata altrove usa fetch verso l'URL dello script.
+// Usato quando la pagina è ospitata fuori da Apps Script (GitHub Pages): è l'URL /exec pubblico dello script.
+var API_URL = 'https://script.google.com/macros/s/AKfycbxPttE2JcOqo32Yi0cLyEeK3cIEgx-MNmzCwk1auraCoejpJwu1wAVQhKDM6fQbSlVJKg/exec';
+var TOKEN = null, KEY = null;
+
+// La chiave del dispositivo resta sul telefono, così il PIN si inserisce una volta sola.
+function storeKey(k) {
+  KEY = k;
+  try { if (k) localStorage.setItem('mnt.key.' + TOKEN, k); else localStorage.removeItem('mnt.key.' + TOKEN); } catch (e) { /* archiviazione non disponibile: il PIN verrà richiesto alla prossima apertura */ }
+}
+function loadKey() { try { return localStorage.getItem('mnt.key.' + TOKEN); } catch (e) { return null; } }
+
+function call(action, payload) {
+  var req = Object.assign({ action: action, token: TOKEN, key: KEY }, payload || {});
+  if (window.google && google.script && google.script.run) {
+    return new Promise(function (res, rej) {
+      google.script.run.withSuccessHandler(res).withFailureHandler(rej).api(req);
+    });
+  }
+  return fetch(API_URL, { method: 'POST', body: JSON.stringify(req) }).then(function (r) { return r.json(); });
+}
+
+function getToken() {
+  if (window.google && google.script && google.script.url) {
+    return new Promise(function (res) { google.script.url.getLocation(function (loc) { res(loc.parameter.t || null); }); });
+  }
+  return Promise.resolve(new URLSearchParams(location.search).get('t'));
+}
+
+/* ---------- Stato ---------- */
+var S = { data: null, screen: 'oggi', dayType: null, editDate: null, form: {}, planForm: null, planRefeed: false, saving: false };
+
+var LOGO = '<svg class="logo" width="54" height="18" viewBox="0 0 1500 500" fill="#FF5400" role="img" aria-label="MNT StudioLab"><path d="M 1111.1 187.4 L 1333.2 437.4 L 1333.2 499.8 L 1499.9 499.8 L 1499.9 374.9 L 1333.2 187.4 Z M 1111.1 187.4 "></path><path d="M 666.7 0 L 666.7 125 L 833.3 312.4 L 833.3 249.9 L 1000 437.4 L 1000 499.9 L 1166.6 499.9 L 1166.6 374.9 L 833.3 0 Z M 666.7 0 "></path><path d="M 500 0 L 277 0 L 666.7 437.4 L 666.7 499.9 L 833.3 499.9 L 833.3 374.9 Z M 500 0 "></path><path d="M 166.8 0 L 0.1 0 L 0.1 499.9 L 166.8 499.8 L 166.8 249.9 L 333.4 437.4 L 333.4 499.9 L 500 499.9 L 500 374.9 Z M 166.8 0 "></path><path d="M 944.5 0 L 1055.6 125 L 1499.9 125 L 1388.8 0 Z M 944.5 0 "></path></svg>';
+
+/* ---------- Utilità ---------- */
+var MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+var GG = ['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+function parseIso(iso) { var p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function longDate(iso) { var d = parseIso(iso); return GG[d.getDay()] + ' ' + d.getDate() + ' ' + MESI[d.getMonth()]; }
+function shortDate(iso) { var d = parseIso(iso); return d.getDate() + ' ' + MESI[d.getMonth()].slice(0, 3); }
+function thousands(n) { return n == null ? '–' : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function dec1(n) { return n == null ? '–' : (Math.round(n * 10) / 10).toFixed(1).replace('.', ','); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function numIn(v) { if (v == null) return null; v = String(v).trim().replace(/\s/g, ''); if (!v) return null; if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ''); v = v.replace(',', '.'); var n = Number(v); return isFinite(n) ? n : NaN; }
+function has(f) { return S.data.fields.indexOf(f) >= 0; }
+function hasMacro() { return has('kcal'); }
+
+function toast(msg, err) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 3200);
+}
+
+var ERR = {
+  LINK_NON_VALIDO: 'Link non valido. Chiedi al coach il tuo link personale.',
+  RIGA_DATA_MANCANTE: 'Nel tuo file non c’è ancora la riga di questa data. Avvisa il coach.',
+  DATA_DOPPIA_NEL_FOGLIO: 'Nel tuo file questa data compare due volte. Avvisa il coach.',
+  DATA_FUTURA: 'Non puoi inserire dati per un giorno futuro.',
+  DATA_TROPPO_VECCHIA: 'Puoi modificare solo gli ultimi 7 giorni.',
+  INTESTAZIONI_NON_TROVATE: 'Non riesco a leggere il tuo file. Avvisa il coach.',
+  ERRORE_INTERNO: 'Qualcosa non ha funzionato. Riprova tra poco; se succede ancora, avvisa il coach.',
+  VALORI_PIANO_NON_VALIDI: 'Controlla i grammi: qualche valore non è valido.',
+  LINK_BLOCCATO: 'Troppi PIN sbagliati: l’accesso è bloccato. Chiedi al coach di riattivarlo.',
+  PIN_NON_IMPOSTATO: 'Il tuo accesso non è ancora pronto. Chiedi al coach il PIN.',
+  PIN_ERRATO: 'PIN non corretto.',
+  NON_AUTENTICATO: 'Accesso scaduto: riapri il link e inserisci il PIN.'
+};
+function errMsg(e) { var k = e && (e.error || e.message) || String(e); return ERR[k] || ('Errore: ' + k); }
+
+/* ---------- Piano ---------- */
+function currentPlan() {
+  var t = S.data.today;
+  var ps = (S.data.plans || []).filter(function (p) { return p.from <= t; });
+  return ps.length ? ps[0] : null;            // già ordinati dal più recente
+}
+function planDay(plan, tipo) {
+  if (!plan) return null;
+  for (var i = 0; i < plan.days.length; i++) if (plan.days[i].tipo === tipo) return plan.days[i];
+  return null;
+}
+function dayTypes() {
+  var p = currentPlan();
+  if (p) return p.days.map(function (d) { return d.tipo; });
+  return ['ON', 'OFF'];
+}
+var TYPE_LABEL = { ON: 'ON · ALLENAMENTO', OFF: 'OFF · RIPOSO', REFEED: 'REFEED' };
+
+/* ---------- Render ---------- */
+function render() {
+  var m = document.getElementById('main');
+  var fn = { oggi: viewOggi, inserisci: viewInserisci, andamento: viewAndamento, piano: viewPiano, nuovo: viewNuovo, video: viewVideo }[S.screen];
+  m.innerHTML = LOGO + fn();
+  renderNav();
+  window.scrollTo(0, 0);
+}
+
+function renderNav() {
+  var tabs = [['oggi', 'Oggi', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],
+              ['andamento', 'Andamento', 'M3 17l6-6 4 4 8-8M15 7h6v6']];
+  if (hasMacro()) tabs.push(['piano', 'Piano', 'M9 3h6v4H9zM7 5H5v16h14V5h-2M8 12h8M8 16h5']);
+  tabs.push(['video', 'Video', 'M2 7h13v10H2zM15 11l6-3v8l-6-3']);
+  var active = S.screen === 'inserisci' ? 'oggi' : S.screen === 'nuovo' ? 'piano' : S.screen;
+  document.getElementById('navIn').innerHTML = tabs.map(function (t) {
+    return '<button class="' + (t[0] === active ? 'on' : '') + '" data-go="' + t[0] + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + t[2] + '"></path></svg>' + t[1] + '</button>';
+  }).join('');
+  document.getElementById('nav').hidden = false;
+}
+
+function todayValues() { var d = S.data.days[0]; return (d && d.values) || {}; }
+
+function viewOggi() {
+  var D = S.data, v = todayValues();
+  var tipo = S.dayType || (v.tipo && dayTypes().indexOf(String(v.tipo).toUpperCase()) >= 0 ? String(v.tipo).toUpperCase() : dayTypes()[0]);
+  S.dayType = tipo;
+  var plan = currentPlan(), t = planDay(plan, tipo);
+  var h = '<div class="stack"><div class="row" style="align-items:flex-start"><div><div class="eyebrow">' + esc(longDate(D.today)) + '</div><h1>Ciao, ' + esc(D.nome.split(' ')[0]) + '</h1></div>';
+  if (hasMacro()) h += '<button class="chip" data-act="cycleDay" aria-label="Cambia tipo di giornata">' + esc(TYPE_LABEL[tipo] || tipo) + ' <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>';
+  h += '</div>';
+
+  if (hasMacro()) {
+    var kcal = v.kcal, circ = 2 * Math.PI * 52;
+    var frac = t && kcal ? Math.min(1, kcal / t.kcal) : 0;
+    h += '<div class="card big row" style="gap:20px"><svg width="124" height="124" viewBox="0 0 124 124" role="img" aria-label="Calorie del giorno rispetto al target"><circle cx="62" cy="62" r="52" fill="none" stroke="#2A2420" stroke-width="12"/>' + (frac > 0 ? '<circle cx="62" cy="62" r="52" fill="none" stroke="#FF5400" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (circ * frac).toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 62 62)"/>' : '') + '<text x="62" y="60" text-anchor="middle" fill="#FFFAFF" font-size="24" font-weight="800" font-family="DM Sans, sans-serif">' + thousands(kcal || 0) + '</text><text x="62" y="80" text-anchor="middle" fill="#B8B0AB" font-size="12" font-family="DM Sans, sans-serif">' + (t ? 'di ' + thousands(t.kcal) + ' kcal' : 'kcal') + '</text></svg><div style="flex:1;display:flex;flex-direction:column;gap:12px">';
+    [['pro', 'Proteine', '#FF5400'], ['carbo', 'Carboidrati', '#FFFAFF'], ['fat', 'Grassi', '#B8B0AB']].forEach(function (m) {
+      if (!has(m[0])) return;
+      var val = v[m[0]] || 0, tg = t ? t[m[0]] : null;
+      h += '<div style="display:flex;flex-direction:column;gap:6px"><div class="row" style="font-size:13px"><b>' + m[1] + '</b><span style="color:var(--mute)">' + val + (tg ? ' / ' + tg : '') + ' g</span></div><div class="bar"><div style="width:' + (tg ? Math.min(100, Math.round(val / tg * 100)) : 0) + '%;background:' + m[2] + '"></div></div></div>';
+    });
+    h += '</div></div>';
+
+    if (t) {
+      var rem = [['kcal', 'kcal'], ['pro', 'proteine g'], ['carbo', 'carbo g'], ['fat', 'grassi g']].map(function (r) {
+        var d = t[r[0]] - (v[r[0]] || 0);
+        return '<div><div style="font-size:20px;font-weight:800;color:' + (d >= 0 ? 'var(--ink)' : 'var(--warn)') + '">' + (d >= 0 ? thousands(d) : '+' + thousands(-d)) + '</div><div class="small" style="font-size:11px">' + r[1] + '</div></div>';
+      }).join('');
+      h += '<div class="card stack" style="gap:10px"><div class="row"><b style="font-size:14px">Ti mancano oggi</b><button class="link" data-go="piano">Dal tuo piano ›</button></div><div class="grid4">' + rem + '</div></div>';
+    } else {
+      h += '<div class="card stack" style="gap:10px"><b style="font-size:14px">Inserisci la tua prescrizione</b><div class="small" style="line-height:1.5">Copia kcal e macro dal PDF del coach: l’app ti dirà quanto ti manca ogni giorno.</div><button class="btn ghost" data-go="nuovo">Inserisci prescrizione</button></div>';
+    }
+  }
+
+  var passi = v.passi != null ? v.passi : v.passiDaNote;
+  h += '<div class="grid2"><div class="card"><div class="lbl">Peso di oggi</div><div class="val">' + (v.peso != null ? dec1(v.peso) + ' <span style="font-size:15px;font-weight:500;color:var(--mute)">kg</span>' : '–') + '</div><div class="small">Media 7 gg: ' + dec1(D.mean7) + '</div></div>';
+  h += '<div class="card"><div class="lbl">Passi</div><div class="val">' + thousands(passi) + '</div><div class="small">' + (passi != null ? 'Registrati oggi' : 'Non ancora inseriti') + '</div></div></div>';
+
+  var L = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
+  h += '<div class="card row"><div><b style="font-size:14px">Questa settimana</b><div class="small">Giorni registrati</div></div><div style="display:flex;gap:6px">' + D.week.map(function (w, i) {
+    return '<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div class="sq' + (w.logged ? ' on' : '') + '"></div><span class="small" style="font-size:11px">' + L[i] + '</span></div>';
+  }).join('') + '</div></div>';
+
+  h += '<button class="btn" data-act="openEdit">' + (v.peso != null || v.kcal != null ? 'Modifica dati di oggi' : 'Inserisci dati di oggi') + '</button></div>';
+  return h;
+}
+
+function viewInserisci() {
+  var D = S.data, date = S.editDate || D.today;
+  var day = D.days.filter(function (d) { return d.date === date; })[0];
+  var f = S.form;
+  var h = '<div class="stack"><button class="back" data-go="oggi">‹ Oggi</button><h1>Dati del giorno</h1>';
+  h += '<div class="days">' + D.days.slice().reverse().map(function (d) {
+    var p = parseIso(d.date), logged = d.values && (d.values.peso != null || d.values.kcal != null);
+    return '<button class="' + (d.date === date ? 'on' : '') + '" data-date="' + d.date + '">' + GG[p.getDay()].slice(0, 3) + '<b>' + p.getDate() + '</b>' + (logged ? '<i></i>' : '') + '</button>';
+  }).join('') + '</div>';
+  if (day && !day.exists) h += '<div class="warn">Nel tuo file non c’è la riga di questa data: avvisa il coach.</div>';
+
+  function field(key, label, ph, mode) {
+    if (!has(key) && !(key === 'passi' && has('note'))) return '';
+    return '<label class="f">' + label + '<input class="in" inputmode="' + (mode || 'numeric') + '" data-f="' + key + '" value="' + esc(f[key] == null ? '' : f[key]) + '" placeholder="' + ph + '"></label>';
+  }
+  h += '<div class="grid2">' + field('peso', 'Peso (kg)', '78,4', 'decimal') + field('passi', 'Passi', '7820') + field('pro', 'Proteine (g)', '165') + field('carbo', 'Carboidrati (g)', '245') + field('fat', 'Grassi (g)', '61') +
+    (has('kcal') ? '<div class="f lbl" style="display:flex;flex-direction:column;gap:6px">Kcal (calcolate)<div class="in" id="kcalCalc" style="display:flex;align-items:center;background:transparent;border-style:dashed;color:var(--acc)">' + kcalText(f) + '</div></div>' : '') + '</div>';
+
+  if (has('tipo')) {
+    var types = dayTypes();
+    h += '<div class="stack" style="gap:8px"><span class="lbl">Tipo di giornata</span><div class="seg">' + types.map(function (t) {
+      return '<button class="' + (f.tipo === t ? 'on' : '') + '" data-tipo="' + t + '">' + t + '</button>';
+    }).join('') + '</div></div>';
+  }
+  if (has('fame')) {
+    var opts = D.fameOptions.length ? D.fameOptions : ['Bassa', 'Normale', 'Alta'];
+    h += '<div class="stack" style="gap:8px"><span class="lbl">Fame</span><div class="seg">' + opts.map(function (o) {
+      return '<button class="' + (f.fame === o ? 'on' : '') + '" data-fame="' + esc(o) + '">' + esc(o) + '</button>';
+    }).join('') + '</div></div>';
+  }
+  if (has('note')) h += '<label class="f">Note per il coach<input class="in" style="font-size:15px;font-weight:500" maxlength="500" data-f="note" value="' + esc(f.note || '') + '" placeholder="Facoltative"></label>';
+  var w = S.warnPeso;
+  if (w) h += '<div class="warn" role="alert"><b style="color:var(--warn)">Controlla il peso.</b> ' + dec1(w.peso) + ' kg è ' + dec1(Math.abs(w.peso - w.ref.peso)) + ' kg ' + (w.peso > w.ref.peso ? 'in più' : 'in meno') + ' dell’ultimo peso (' + dec1(w.ref.peso) + ' kg, ' + esc(shortDate(w.ref.date)) + '). Se è giusto, premi «Salva comunque».</div>';
+  h += '<button class="btn" data-act="saveDay"' + (S.saving ? ' disabled' : '') + '>' + (S.saving ? 'Salvo…' : w ? 'Salva comunque' : 'Salva giornata') + '</button></div>';
+  return h;
+}
+
+function viewAndamento() {
+  var W = S.data.weeks;
+  var h = '<div class="stack"><div><div class="eyebrow">Ultime ' + W.length + ' settimane</div><h1>Il tuo andamento</h1></div>';
+  if (!W.length) return h + '<div class="card small">Ancora nessun dato registrato.</div></div>';
+  var pesi = W.filter(function (w) { return w.peso != null; });
+  var last = pesi[pesi.length - 1], first = pesi[0];
+  var rate = pesi.length > 1 ? (last.peso - first.peso) / (pesi.length - 1) : null;
+  var logged = W.slice(-4).reduce(function (s, w) { return s + w.logged; }, 0);
+  h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">' +
+    stat('Peso medio', last ? dec1(last.peso) : '–', 'kg · ultima sett.') +
+    stat('Ritmo medio', rate == null ? '–' : (rate > 0 ? '+' : '−') + dec1(Math.abs(rate)).replace(/^(\d+),(\d)$/, '$1,$2'), 'kg / sett.') +
+    stat('Registrati', logged + '/' + Math.min(28, W.slice(-4).length * 7), 'giorni') + '</div>';
+  if (pesi.length > 1) {
+    var min = Math.min.apply(null, pesi.map(function (w) { return w.peso; })), max = Math.max.apply(null, pesi.map(function (w) { return w.peso; }));
+    var pad = Math.max(0.3, (max - min) * 0.15); min -= pad; max += pad;
+    var X = function (i) { return 14 + i * (290 / (pesi.length - 1)); }, Y = function (p) { return 12 + (max - p) / (max - min) * 112; };
+    var pts = pesi.map(function (w, i) { return X(i).toFixed(1) + ',' + Y(w.peso).toFixed(1); }).join(' ');
+    h += '<div class="card big" style="padding:16px"><b style="font-size:15px">Peso medio settimanale</b><svg width="100%" viewBox="0 0 318 150" role="img" aria-label="Andamento del peso medio settimanale" style="margin-top:10px"><line x1="0" y1="40" x2="318" y2="40" stroke="#2A2420"/><line x1="0" y1="90" x2="318" y2="90" stroke="#2A2420"/><polyline points="' + pts + '" fill="none" stroke="#FF5400" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
+      pesi.map(function (w, i) { return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(w.peso).toFixed(1) + '" r="' + (i === pesi.length - 1 ? 5 : 3) + '" fill="#FF5400"/>'; }).join('') +
+      '<text x="14" y="146" fill="#B8B0AB" font-size="10" font-family="DM Sans, sans-serif">' + shortDate(pesi[0].monday) + '</text><text x="304" y="146" fill="#B8B0AB" font-size="10" text-anchor="end" font-family="DM Sans, sans-serif">' + shortDate(last.monday) + '</text></svg></div>';
+  }
+  h += '<div class="stack" style="gap:8px">' + W.slice().reverse().map(function (w) {
+    return '<div class="card row" style="padding:12px 14px;border-radius:16px;font-size:14px"><b style="width:74px">Dal ' + shortDate(w.monday) + '</b><span style="flex:1">' + dec1(w.peso) + ' kg</span>' + (hasMacro() ? '<span style="color:var(--mute);width:92px">' + thousands(w.kcal) + ' kcal</span>' : '') + '<span style="color:var(--mute);width:32px;text-align:right">' + w.logged + '/7</span></div>';
+  }).join('') + '</div></div>';
+  return h;
+}
+function stat(l, v, s) { return '<div class="card" style="padding:12px;border-radius:16px"><div class="small" style="font-size:11px">' + l + '</div><div style="font-size:20px;font-weight:800;margin-top:4px">' + v + '</div><div class="small" style="font-size:11px">' + s + '</div></div>'; }
+
+function viewPiano() {
+  var plans = S.data.plans || [], cur = currentPlan();
+  var h = '<div class="stack"><div><div class="eyebrow">' + (cur ? 'In vigore dal ' + esc(longDate(cur.from).replace(/^\S+ /, '')) : 'Nessuna prescrizione') + '</div><h1>Il mio piano</h1></div>';
+  if (cur) {
+    h += '<div class="card big" style="padding:8px 16px"><table class="plan"><tr><th>Giornata</th><th>Kcal</th><th>P</th><th>C</th><th>G</th></tr>' + cur.days.map(function (d, i) {
+      return '<tr><td style="font-weight:800;color:' + (i === 0 ? 'var(--acc)' : 'var(--ink)') + '">' + esc(d.tipo) + '</td><td style="font-weight:800">' + thousands(d.kcal) + '</td><td>' + d.pro + '</td><td>' + d.carbo + '</td><td>' + d.fat + '</td></tr>';
+    }).join('') + '</table><div class="small" style="padding:10px 0 8px">Grammi al giorno. Valori copiati dal PDF del coach.</div></div>';
+  }
+  h += '<button class="btn" data-act="newPlan">+ Nuova prescrizione</button>';
+  var old = plans.filter(function (p) { return !cur || p.from !== cur.from; });
+  if (old.length) {
+    h += '<b style="font-size:15px;margin-top:4px">Prescrizioni precedenti</b><div class="stack" style="gap:8px">' + old.map(function (p) {
+      return '<div class="card row" style="padding:12px 14px;border-radius:16px;font-size:14px"><b>' + (p.from > S.data.today ? 'Dal ' : 'Dal ') + shortDate(p.from) + (p.from > S.data.today ? ' (futura)' : '') + '</b><span style="color:var(--mute)">' + p.days.map(function (d) { return esc(d.tipo) + ' ' + thousands(d.kcal); }).join(' · ') + '</span></div>';
+    }).join('') + '</div>';
+  }
+  return h + '</div>';
+}
+
+// Kcal dai macro: 4 per carboidrati e proteine, 9 per i grassi. Null se manca un macro.
+function kcalOf(o) {
+  var c = numIn(o.carbo), p = numIn(o.pro), f = numIn(o.fat);
+  if ([c, p, f].some(function (x) { return x == null || isNaN(x); })) return null;
+  return Math.round(4 * c + 4 * p + 9 * f);
+}
+function kcalText(o) { var k = kcalOf(o); return k == null ? '<span style="color:var(--dim);font-weight:500;font-size:15px">Inserisci i macro</span>' : thousands(k); }
+function checkDay(d) {
+  var k = kcalOf(d);
+  return k == null ? { complete: false } : { complete: true, calc: k };
+}
+
+function viewNuovo() {
+  var P = S.planForm;
+  var h = '<div class="stack"><button class="back" data-go="piano">‹ Il mio piano</button><h1>Nuova prescrizione</h1><p class="small" style="margin:0;font-size:14px;line-height:1.5">Copia proteine, carboidrati e grassi dal PDF del coach. Le kcal le calcola l’app.</p>';
+  h += '<label class="f">Valida da<input class="in" type="date" data-pf="from" value="' + P.from + '"></label>';
+  P.days.forEach(function (d, i) {
+    if (d.tipo === 'REFEED' && !S.planRefeed) return;
+    var ck = checkDay(d);
+    h += '<div class="card stack" style="gap:10px"><b style="font-size:14px;color:' + (i === 0 ? 'var(--acc)' : 'var(--ink)') + '">Giorno ' + d.tipo + (d.tipo === 'ON' ? ' · allenamento' : d.tipo === 'OFF' ? ' · riposo' : '') + '</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' +
+      [['pro', 'Proteine g'], ['carbo', 'Carbo g'], ['fat', 'Grassi g']].map(function (x) {
+        return '<label class="f" style="font-size:11px;gap:4px">' + x[1] + '<input class="in sm" inputmode="numeric" data-pd="' + i + '" data-k="' + x[0] + '" value="' + esc(d[x[0]] == null ? '' : d[x[0]]) + '"></label>';
+      }).join('') + '</div><div data-check="' + i + '">' + checkHtml(ck) + '</div></div>';
+  });
+  h += '<button class="btn ghost row" data-act="toggleRefeed" style="padding:0 16px">Ho anche giornate refeed<span style="width:44px;height:26px;border-radius:13px;background:' + (S.planRefeed ? 'var(--acc)' : 'var(--edge)') + ';position:relative;display:block"><span style="position:absolute;top:3px;left:' + (S.planRefeed ? 21 : 3) + 'px;width:20px;height:20px;border-radius:10px;background:var(--ink);display:block"></span></span></button>';
+  h += '<button class="btn" data-act="savePlan"' + (S.saving ? ' disabled' : '') + '>' + (S.saving ? 'Salvo…' : 'Salva prescrizione') + '</button></div>';
+  return h;
+}
+function checkHtml(ck) {
+  if (!ck.complete) return '<div class="small">Inserisci i tre macro: le kcal si calcolano da sole.</div>';
+  return '<div class="row"><span class="small">Kcal del giorno</span><b style="font-size:20px;color:var(--acc)">' + thousands(ck.calc) + ' kcal</b></div>';
+}
+
+function viewVideo() {
+  return '<div class="center"><h1 style="color:var(--ink);font-size:26px">Video check</h1><p style="max-width:280px;margin:12px auto;line-height:1.5">In arrivo: qui potrai inviare i video delle tue esecuzioni al coach.</p></div>';
+}
+
+/* ---------- Azioni ---------- */
+function openEdit(date) {
+  S.editDate = date || S.data.today;
+  S.warnPeso = null;
+  var d = S.data.days.filter(function (x) { return x.date === S.editDate; })[0];
+  var v = (d && d.values) || {};
+  S.form = {
+    peso: v.peso != null ? String(v.peso).replace('.', ',') : '',
+    passi: v.passi != null ? v.passi : (v.passiDaNote != null ? v.passiDaNote : ''),
+    kcal: v.kcal != null ? v.kcal : '', pro: v.pro != null ? v.pro : '', carbo: v.carbo != null ? v.carbo : '', fat: v.fat != null ? v.fat : '',
+    tipo: v.tipo ? String(v.tipo).toUpperCase() : (S.editDate === S.data.today ? S.dayType : null),
+    fame: v.fame || null,
+    note: v.note ? String(v.note).replace(/^\s*\d[\d.]*\s*passi\s*(-\s*)?/i, '') : ''
+  };
+  S.screen = 'inserisci'; render();
+}
+
+// Soglia dell'avviso sul peso (kg rispetto all'ultimo peso registrato prima di quella data).
+var PESO_SOGLIA = 2;
+function lastWeightBefore(date) {
+  var list = S.data.lastWeights || [];
+  for (var i = 0; i < list.length; i++) if (list[i].date < date) return list[i];
+  return null;
+}
+
+function saveDay() {
+  var f = S.form, day = { date: S.editDate };
+  var bad = [];
+  ['peso', 'passi', 'pro', 'carbo', 'fat'].forEach(function (k) {
+    var n = numIn(f[k]);
+    if (n === null) return;
+    if (isNaN(n)) bad.push(k); else day[k] = n;
+  });
+  if (bad.length) { toast('Controlla: ' + bad.join(', '), true); return; }
+  // Peso molto diverso dall'ultimo registrato: prima avvisa, al secondo tocco salva.
+  if (day.peso != null && !(S.warnPeso && S.warnPeso.peso === day.peso)) {
+    var ref = lastWeightBefore(S.editDate);
+    if (ref && Math.abs(day.peso - ref.peso) > PESO_SOGLIA) { S.warnPeso = { peso: day.peso, ref: ref }; render(); var wEl = document.querySelector('.warn[role=alert]'); if (wEl) wEl.scrollIntoView({ block: 'center' }); return; }
+  }
+  S.warnPeso = null;
+  if (f.tipo) day.tipo = f.tipo;
+  if (f.fame) day.fame = f.fame;
+  if (f.note && f.note.trim()) day.note = f.note.trim();
+  S.saving = true; render();
+  call('saveDay', { day: day }).then(function (r) {
+    S.saving = false;
+    if (!r.ok) { toast(errMsg(r), true); render(); return; }
+    var msg = r.skipped && r.skipped.filter(function (s) { return s.reason !== 'COLONNA_ASSENTE'; }).length ? 'Salvato, ma alcuni dati non sono stati scritti: avvisa il coach' : 'Giornata salvata';
+    reload(msg, 'oggi');
+  }).catch(function (e) { S.saving = false; toast(errMsg(e), true); render(); });
+}
+
+function newPlan() {
+  var cur = currentPlan();
+  var base = function (t) { var d = planDay(cur, t); return { tipo: t, kcal: d ? d.kcal : '', pro: d ? d.pro : '', carbo: d ? d.carbo : '', fat: d ? d.fat : '' }; };
+  S.planForm = { from: S.data.today, days: [base('ON'), base('OFF'), base('REFEED')] };
+  S.planRefeed = !!planDay(cur, 'REFEED');
+  S.screen = 'nuovo'; render();
+}
+
+function savePlan() {
+  var P = S.planForm, days = [];
+  for (var i = 0; i < P.days.length; i++) {
+    var d = P.days[i];
+    if (d.tipo === 'REFEED' && !S.planRefeed) continue;
+    var ck = checkDay(d);
+    if (!ck.complete) { toast('Inserisci proteine, carboidrati e grassi del giorno ' + d.tipo, true); return; }
+    days.push({ tipo: d.tipo, carbo: numIn(d.carbo), pro: numIn(d.pro), fat: numIn(d.fat) });
+  }
+  S.saving = true; render();
+  call('savePlan', { plan: { from: P.from, days: days } }).then(function (r) {
+    S.saving = false;
+    if (!r.ok) { toast(errMsg(r), true); render(); return; }
+    reload('Nuova prescrizione salvata', 'piano');
+  }).catch(function (e) { S.saving = false; toast(errMsg(e), true); render(); });
+}
+
+function reload(msg, screen) {
+  return call('load', {}).then(function (r) {
+    if (!r.ok && r.error === 'NON_AUTENTICATO') { storeKey(null); return showPin(); }
+    if (!r.ok) throw r;
+    S.data = r; S.screen = screen || S.screen; S.dayType = null; render();
+    if (msg) toast(msg);
+  });
+}
+
+/* ---------- Eventi ---------- */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.go) {
+    if (b.dataset.go === 'nuovo') return newPlan();
+    S.screen = b.dataset.go; return render();
+  }
+  if (b.dataset.date) { return openEdit(b.dataset.date); }
+  if (b.dataset.tipo) { S.form.tipo = S.form.tipo === b.dataset.tipo ? null : b.dataset.tipo; return render(); }
+  if (b.dataset.fame) { S.form.fame = S.form.fame === b.dataset.fame ? null : b.dataset.fame; return render(); }
+  var a = b.dataset.act;
+  if (a === 'cycleDay') { var t = dayTypes(); S.dayType = t[(t.indexOf(S.dayType) + 1) % t.length]; return render(); }
+  if (a === 'openEdit') return openEdit();
+  if (a === 'saveDay') return saveDay();
+  if (a === 'newPlan') return newPlan();
+  if (a === 'toggleRefeed') { S.planRefeed = !S.planRefeed; return render(); }
+  if (a === 'savePlan') return savePlan();
+});
+document.addEventListener('input', function (e) {
+  var el = e.target;
+  if (el.dataset.f) {
+    S.form[el.dataset.f] = el.value;
+    if (el.dataset.f === 'peso' && S.warnPeso) { S.warnPeso = null; var wb = document.querySelector('[data-act="saveDay"]'); if (wb) wb.textContent = 'Salva giornata'; var wn = wb && wb.previousElementSibling; if (wn && wn.classList.contains('warn')) wn.remove(); }
+    var kc = document.getElementById('kcalCalc');
+    if (kc) kc.innerHTML = kcalText(S.form);
+  }
+  if (el.dataset.pf) S.planForm[el.dataset.pf] = el.value;
+  if (el.dataset.pd != null && el.dataset.k) {
+    var i = +el.dataset.pd, d = S.planForm.days[i];
+    d[el.dataset.k] = el.value;
+    var ck = checkDay(d), box = document.querySelector('[data-check="' + i + '"]');
+    if (box) box.innerHTML = checkHtml(ck);
+  }
+});
+
+/* ---------- PIN ---------- */
+function showPin(msg) {
+  document.getElementById('nav').hidden = true;
+  document.getElementById('main').innerHTML = LOGO +
+    '<form id="pinForm" class="stack" style="margin-top:8vh;gap:18px" autocomplete="off">' +
+    '<div><div class="eyebrow">Accesso</div><h1>Inserisci il tuo PIN</h1></div>' +
+    '<p class="small" style="margin:0;font-size:14px;line-height:1.5">Sono le 6 cifre che ti ha dato il coach insieme al link. Su questo telefono te lo chiederò solo questa volta.</p>' +
+    '<input id="pin" class="in" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="PIN di 6 cifre" style="font-size:28px;letter-spacing:.5em;text-align:center">' +
+    (msg ? '<div class="warn" role="alert">' + esc(msg) + '</div>' : '') +
+    '<button class="btn" type="submit">Entra</button></form>';
+  var input = document.getElementById('pin');
+  input.focus();
+  document.getElementById('pinForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var pin = input.value.replace(/\D/g, '');
+    if (pin.length !== 6) return showPin('Il PIN ha 6 cifre.');
+    var btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Controllo…';
+    call('login', { pin: pin }).then(function (r) {
+      if (r.ok) { storeKey(r.key); return reload(null, 'oggi'); }
+      if (r.error === 'PIN_ERRATO') return showPin('PIN non corretto. ' + (r.tentativiRimasti === 1 ? 'Ultimo tentativo prima del blocco.' : 'Tentativi rimasti: ' + r.tentativiRimasti + '.'));
+      throw r;
+    }).catch(fatal);
+  });
+}
+
+function fatal(e) {
+  document.getElementById('nav').hidden = true;
+  document.getElementById('main').innerHTML = LOGO + '<div class="center">' + esc(errMsg(e)) + '</div>';
+}
+
+/* ---------- Avvio ---------- */
+getToken().then(function (t) {
+  TOKEN = t;
+  if (!t) throw { error: 'LINK_NON_VALIDO' };
+  KEY = loadKey();
+  return KEY ? reload(null, 'oggi') : showPin();
+}).catch(fatal);
+</script>
+</body>
+</html>
