@@ -406,7 +406,7 @@ function saveDay() {
     S.saving = false;
     if (!r.ok) { toast(errMsg(r), true); render(); return; }
     var msg = r.skipped && r.skipped.filter(function (s) { return s.reason !== 'COLONNA_ASSENTE'; }).length ? 'Salvato, ma alcuni dati non sono stati scritti: avvisa il coach' : 'Giornata salvata';
-    reload(msg, 'oggi');
+    if (r.data && r.data.ok) { S.data = r.data; S.screen = 'oggi'; S.dayType = null; render(); toast(msg); } else reload(msg, 'oggi');
   }).catch(function (e) { S.saving = false; toast(errMsg(e), true); render(); });
 }
 
@@ -431,7 +431,7 @@ function savePlan() {
   call('savePlan', { plan: { from: P.from, days: days } }).then(function (r) {
     S.saving = false;
     if (!r.ok) { toast(errMsg(r), true); render(); return; }
-    reload('Nuova prescrizione salvata', 'piano');
+    if (r.data && r.data.ok) { S.data = r.data; S.screen = 'piano'; S.dayType = null; render(); toast('Nuova prescrizione salvata'); } else reload('Nuova prescrizione salvata', 'piano');
   }).catch(function (e) { S.saving = false; toast(errMsg(e), true); render(); });
 }
 
