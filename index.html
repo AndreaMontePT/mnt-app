@@ -268,6 +268,13 @@ function viewInserisci() {
       return '<button class="' + (f.fame === o ? 'on' : '') + '" data-fame="' + esc(o) + '">' + esc(o) + '</button>';
     }).join('') + '</div></div>';
   }
+  if (has('ciclo')) {
+    // Compare solo se nel file c'è la colonna CICLO: il coach la aggiunge a chi serve.
+    var copts = D.cicloOptions && D.cicloOptions.length ? D.cicloOptions : ['No', 'Sì'];
+    h += '<div class="stack" style="gap:8px"><span class="lbl">Ciclo mestruale oggi</span><div class="seg">' + copts.map(function (o) {
+      return '<button class="' + (f.ciclo === o ? 'on' : '') + '" data-ciclo="' + esc(o) + '">' + esc(o) + '</button>';
+    }).join('') + '</div></div>';
+  }
   if (has('note')) h += '<label class="f">Note per il coach<input class="in" style="font-size:15px;font-weight:500" maxlength="500" data-f="note" value="' + esc(f.note || '') + '" placeholder="Facoltative"></label>';
   var w = S.warnPeso;
   if (w) h += '<div class="warn" role="alert"><b style="color:var(--warn)">Controlla il peso.</b> ' + dec1(w.peso) + ' kg è ' + dec1(Math.abs(w.peso - w.ref.peso)) + ' kg ' + (w.peso > w.ref.peso ? 'in più' : 'in meno') + ' dell’ultimo peso (' + dec1(w.ref.peso) + ' kg, ' + esc(shortDate(w.ref.date)) + '). Se è giusto, premi «Salva comunque».</div>';
@@ -370,6 +377,7 @@ function openEdit(date) {
     kcal: v.kcal != null ? v.kcal : '', pro: v.pro != null ? v.pro : '', carbo: v.carbo != null ? v.carbo : '', fat: v.fat != null ? v.fat : '',
     tipo: v.tipo ? String(v.tipo).toUpperCase() : (S.editDate === S.data.today ? S.dayType : null),
     fame: v.fame || null,
+    ciclo: v.ciclo || null,
     note: v.note ? String(v.note).replace(/^\s*\d[\d.]*\s*passi\s*(-\s*)?/i, '') : ''
   };
   S.screen = 'inserisci'; render();
@@ -400,6 +408,7 @@ function saveDay() {
   S.warnPeso = null;
   if (f.tipo) day.tipo = f.tipo;
   if (f.fame) day.fame = f.fame;
+  if (f.ciclo) day.ciclo = f.ciclo;
   if (f.note && f.note.trim()) day.note = f.note.trim();
   S.saving = true; render();
   call('saveDay', { day: day }).then(function (r) {
@@ -454,6 +463,7 @@ document.addEventListener('click', function (e) {
   if (b.dataset.date) { return openEdit(b.dataset.date); }
   if (b.dataset.tipo) { S.form.tipo = S.form.tipo === b.dataset.tipo ? null : b.dataset.tipo; return render(); }
   if (b.dataset.fame) { S.form.fame = S.form.fame === b.dataset.fame ? null : b.dataset.fame; return render(); }
+  if (b.dataset.ciclo) { S.form.ciclo = S.form.ciclo === b.dataset.ciclo ? null : b.dataset.ciclo; return render(); }
   var a = b.dataset.act;
   if (a === 'cycleDay') { var t = dayTypes(); S.dayType = t[(t.indexOf(S.dayType) + 1) % t.length]; return render(); }
   if (a === 'openEdit') return openEdit();
