@@ -394,12 +394,15 @@ function lastWeightBefore(date) {
 function saveDay() {
   var f = S.form, day = { date: S.editDate };
   var bad = [];
+  // Stessi limiti del server: un valore fuori scala si ferma qui, con il nome del campo in chiaro.
+  var LBL = { peso: 'peso', passi: 'passi', pro: 'proteine', carbo: 'carboidrati', fat: 'grassi' };
+  var LIM = { peso: [25, 300], passi: [0, 100000], pro: [0, 1000], carbo: [0, 1500], fat: [0, 600] };
   ['peso', 'passi', 'pro', 'carbo', 'fat'].forEach(function (k) {
     var n = numIn(f[k]);
     if (n === null) return;
-    if (isNaN(n)) bad.push(k); else day[k] = n;
+    if (isNaN(n) || n < LIM[k][0] || n > LIM[k][1]) bad.push(LBL[k]); else day[k] = n;
   });
-  if (bad.length) { toast('Controlla: ' + bad.join(', '), true); return; }
+  if (bad.length) { toast('Controlla ' + bad.join(', ') + ': valore non valido (solo numeri, es. ' + (bad[0] === 'peso' ? '78,4' : bad[0] === 'passi' ? '8200' : '160') + ')', true); return; }
   // Peso molto diverso dall'ultimo registrato: prima avvisa, al secondo tocco salva.
   if (day.peso != null && !(S.warnPeso && S.warnPeso.peso === day.peso)) {
     var ref = lastWeightBefore(S.editDate);
@@ -433,7 +436,8 @@ function savePlan() {
     var d = P.days[i];
     if (d.tipo === 'REFEED' && !S.planRefeed) continue;
     var ck = checkDay(d);
-    if (!ck.complete) { toast('Inserisci proteine, carboidrati e grassi del giorno ' + d.tipo, true); return; }
+    if (!ck.complete) { toast('Giorno ' + d.tipo + ': scrivi solo numeri in proteine, carboidrati e grassi (es. 160)', true); return; }
+    if (numIn(d.pro) > 1000 || numIn(d.carbo) > 1500 || numIn(d.fat) > 600 || [d.pro, d.carbo, d.fat].some(function (x) { return numIn(x) < 0; })) { toast('Giorno ' + d.tipo + ': controlla i grammi, un valore è fuori scala', true); return; }
     days.push({ tipo: d.tipo, carbo: numIn(d.carbo), pro: numIn(d.pro), fat: numIn(d.fat) });
   }
   S.saving = true; render();
