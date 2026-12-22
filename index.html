@@ -75,6 +75,17 @@ nav button.on{color:var(--acc)}
 .center{text-align:center;padding-top:120px;color:var(--mute)}
 .sq{width:22px;height:22px;border-radius:7px;background:var(--line)}
 .sq.on{background:var(--acc)}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.scale.s10{grid-template-columns:repeat(5,1fr)}
+.scale button{height:48px;border-radius:12px;border:1px solid var(--edge);background:var(--bg);font-size:17px;font-weight:800}
+.scale button.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.ends{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:6px}
+.qq{font-size:15px;font-weight:700;line-height:1.35;margin-bottom:10px}
+.qq.miss{color:var(--warn)}
+textarea.in{height:auto;min-height:84px;padding:12px 14px;font-size:16px;font-weight:500;line-height:1.4;resize:vertical}
+nav button{position:relative}
+nav button i.dot{position:absolute;top:6px;left:calc(50% + 8px);width:8px;height:8px;border-radius:4px;background:var(--acc)}
+.qbar{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;border:1px solid var(--acc);background:#2A1608;border-radius:16px;padding:14px 16px;font-size:14px;font-weight:700}
 </style>
 </head>
 <body>
@@ -141,6 +152,9 @@ function toast(msg, err) {
 }
 
 var ERR = {
+  RISPOSTE_MANCANTI: 'Mancano alcune risposte obbligatorie.',
+  RISPOSTA_NON_VALIDA: 'Una risposta non è valida: controlla i numeri.',
+  NON_MODIFICABILE: 'Questo questionario non si può più correggere: compilane uno nuovo.',
   LINK_NON_VALIDO: 'Link non valido. Chiedi al coach il tuo link personale.',
   RIGA_DATA_MANCANTE: 'Nel tuo file non c’è ancora la riga di questa data. Avvisa il coach.',
   DATA_DOPPIA_NEL_FOGLIO: 'Nel tuo file questa data compare due volte. Avvisa il coach.',
@@ -175,22 +189,23 @@ function dayTypes() {
 var TYPE_LABEL = { ON: 'ON · ALLENAMENTO', OFF: 'OFF · RIPOSO', REFEED: 'REFEED' };
 
 /* ---------- Render ---------- */
-function render() {
-  var m = document.getElementById('main');
-  var fn = { oggi: viewOggi, inserisci: viewInserisci, andamento: viewAndamento, piano: viewPiano, nuovo: viewNuovo, video: viewVideo }[S.screen];
+function render(keepScroll) {
+  var m = document.getElementById('main'), y = window.scrollY;
+  var fn = { oggi: viewOggi, inserisci: viewInserisci, andamento: viewAndamento, piano: viewPiano, nuovo: viewNuovo, video: viewVideo, check: viewCheck }[S.screen];
   m.innerHTML = LOGO + fn();
   renderNav();
-  window.scrollTo(0, 0);
+  window.scrollTo(0, keepScroll ? y : 0);
 }
 
 function renderNav() {
   var tabs = [['oggi', 'Oggi', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],
               ['andamento', 'Andamento', 'M3 17l6-6 4 4 8-8M15 7h6v6']];
   if (hasMacro()) tabs.push(['piano', 'Piano', 'M9 3h6v4H9zM7 5H5v16h14V5h-2M8 12h8M8 16h5']);
+  if (S.data.questionario) tabs.push(['check', 'Check', 'M9 3h6v4H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4']);
   tabs.push(['video', 'Video', 'M2 7h13v10H2zM15 11l6-3v8l-6-3']);
   var active = S.screen === 'inserisci' ? 'oggi' : S.screen === 'nuovo' ? 'piano' : S.screen;
   document.getElementById('navIn').innerHTML = tabs.map(function (t) {
-    return '<button class="' + (t[0] === active ? 'on' : '') + '" data-go="' + t[0] + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + t[2] + '"></path></svg>' + t[1] + '</button>';
+    return '<button class="' + (t[0] === active ? 'on' : '') + '" data-go="' + t[0] + '">' + (t[0] === 'check' && qDue() ? '<i class="dot"></i>' : '') + '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + t[2] + '"></path></svg>' + t[1] + '</button>';
   }).join('');
   document.getElementById('nav').hidden = false;
 }
@@ -233,7 +248,9 @@ function viewOggi() {
   h += '<div class="card"><div class="lbl">Passi</div><div class="val">' + thousands(passi) + '</div><div class="small">' + (passi != null ? 'Registrati oggi' : 'Non ancora inseriti') + '</div></div></div>';
 
   var L = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
-  h += '<div class="card row"><div><b style="font-size:14px">Questa settimana</b><div class="small">Giorni registrati</div></div><div style="display:flex;gap:6px">' + D.week.map(function (w, i) {
+  // Quando c'è il questionario da compilare, il suo avviso prende il posto della settimana: la schermata resta di un solo schermo.
+  if (qDue()) h += '<button class="qbar" data-go="check"><span>Questionario settimanale da compilare</span><span style="color:var(--acc)">›</span></button>';
+  else h += '<div class="card row"><div><b style="font-size:14px">Questa settimana</b><div class="small">Giorni registrati</div></div><div style="display:flex;gap:6px">' + D.week.map(function (w, i) {
     return '<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div class="sq' + (w.logged ? ' on' : '') + '"></div><span class="small" style="font-size:11px">' + L[i] + '</span></div>';
   }).join('') + '</div></div>';
 
@@ -368,6 +385,93 @@ function viewVideo() {
   return '<div class="center"><h1 style="color:var(--ink);font-size:26px">Video check</h1><p style="max-width:280px;margin:12px auto;line-height:1.5">In arrivo: qui potrai inviare i video delle tue esecuzioni al coach.</p></div>';
 }
 
+/* ---------- Questionario settimanale ---------- */
+var Q_ORDER = ['ST1', 'ST2', 'ST3', 'CO1', 'ST4', 'ST5', 'CO2', 'FA1', 'CO3', 'SU1', 'SU2', 'SU3', 'SU4', 'SU5', 'SU6', 'IN1', 'AC1', 'AP1', 'AP2', 'AP3', 'AP4', 'AP5', 'AP6', 'CO4'];
+var Q_GROUP = { ST1: 'Come stai', SU1: 'Allenamento e dieta', AP1: 'Raccontami' };
+function daysFrom(a, b) { return Math.round((parseIso(b) - parseIso(a)) / 864e5); }
+function qInfo() { return S.data && S.data.questionario; }
+function qDue() {
+  var q = qInfo(); if (!q) return false;
+  return !q.ultimo || daysFrom(q.ultimo.date, S.data.today) >= q.giorni;
+}
+function qDef(id) { return qInfo().domande.filter(function (d) { return d.id === id; })[0]; }
+function qShown(d, ans) {
+  if (d.id === 'CO4' && !has('ciclo')) return false;
+  if (!d.se) return true;
+  return d.se.some(function (c) { return Number(ans[c[0]]) >= c[1]; });
+}
+function qMissing(ans) {
+  return Q_ORDER.map(qDef).filter(function (d) {
+    if (!d || !d.req || !qShown(d, ans)) return false;
+    var v = ans[d.id]; return v == null || String(v).trim() === '';
+  });
+}
+function openQ(edit) {
+  var u = qInfo().ultimo;
+  S.qForm = { id: edit && u ? u.id : null, ans: edit && u ? Object.assign({}, u.ans) : {}, tried: false };
+  S.screen = 'check'; render();
+}
+function viewCheck() {
+  var q = qInfo();
+  if (!S.qForm) {
+    if (qDue()) { S.qForm = { id: null, ans: {}, tried: false }; }
+    else {
+      var next = shortDate(shiftIsoLocal(q.ultimo.date, q.giorni));
+      return '<div class="stack"><div><div class="eyebrow">Check settimanale</div><h1>Questionario</h1></div>' +
+        '<div class="card stack" style="gap:10px"><b style="font-size:15px">Inviato ' + esc(longDate(q.ultimo.date)) + ' ✓</b>' +
+        '<div class="small" style="line-height:1.5">Il prossimo sarà da compilare dal ' + esc(next) + '. Fino ad allora puoi correggere le risposte.</div>' +
+        '<button class="btn ghost" data-act="editQ">Correggi le risposte</button></div></div>';
+    }
+  }
+  var f = S.qForm, miss = f.tried ? qMissing(f.ans).map(function (d) { return d.id; }) : [];
+  var h = '<div class="stack"><div><div class="eyebrow">' + (f.id ? 'Correzione' : 'Check settimanale') + '</div><h1>Questionario</h1>' +
+    '<div class="small" style="margin-top:6px;line-height:1.5">Pensa agli ultimi 7 giorni. Le domande con * sono obbligatorie.</div></div>';
+  Q_ORDER.forEach(function (id) {
+    var d = qDef(id); if (!d || !qShown(d, f.ans)) return;
+    if (Q_GROUP[id]) h += '<div class="eyebrow" style="margin-top:8px">' + Q_GROUP[id] + '</div>';
+    var v = f.ans[id];
+    h += '<div class="card" id="q-' + id + '"><div class="qq' + (miss.indexOf(id) >= 0 ? ' miss' : '') + '">' + esc(d.q) + (d.req ? ' *' : '') + '</div>';
+    if (d.t === 's5' || d.t === 's10') {
+      var n = d.t === 's5' ? 5 : 10, b = '';
+      for (var i = 1; i <= n; i++) b += '<button class="' + (Number(v) === i ? 'on' : '') + '" data-qid="' + id + '" data-qv="' + i + '">' + i + '</button>';
+      h += '<div class="scale' + (n === 10 ? ' s10' : '') + '">' + b + '</div><div class="ends"><span>1 = ' + esc(d.lo) + '</span><span>' + n + ' = ' + esc(d.hi) + '</span></div>';
+    } else if (d.t === 'l') {
+      h += '<input class="in" inputmode="decimal" placeholder="es. 2,5" data-qt="' + id + '" value="' + esc(v == null ? '' : String(v).replace('.', ',')) + '">';
+    } else {
+      h += '<textarea class="in" maxlength="1000" data-qt="' + id + '" placeholder="' + (d.req ? 'Scrivi qui (anche solo «nessuna»)' : 'Facoltativa') + '">' + esc(v == null ? '' : v) + '</textarea>';
+    }
+    h += '</div>';
+  });
+  h += '<button class="btn" data-act="saveQ"' + (S.saving ? ' disabled' : '') + '>' + (S.saving ? 'Invio…' : f.id ? 'Salva correzione' : 'Invia questionario') + '</button>';
+  if (f.id) h += '<button class="btn ghost" data-act="cancelQ">Annulla</button>';
+  return h + '</div>';
+}
+function shiftIsoLocal(iso, n) { var d = parseIso(iso); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function saveQ() {
+  var f = S.qForm, miss = qMissing(f.ans);
+  var ac = f.ans.AC1;
+  if (ac != null && String(ac).trim() !== '') {
+    var n = Number(String(ac).replace(',', '.'));
+    if (!isFinite(n) || n < 0 || n > 15) { toast('Acqua: scrivi i litri con un numero, es. 2,5', true); var e0 = document.getElementById('q-AC1'); if (e0) e0.scrollIntoView({ block: 'center' }); return; }
+  }
+  if (miss.length) {
+    f.tried = true; render(true);
+    toast('Manca: ' + miss[0].q, true);
+    var el = document.getElementById('q-' + miss[0].id); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  }
+  var ans = {};
+  Q_ORDER.forEach(function (id) { var d = qDef(id); if (d && qShown(d, f.ans) && f.ans[id] != null) ans[id] = f.ans[id]; });
+  S.saving = true; render(true);
+  call('saveQuestionario', { q: { id: f.id, ans: ans } }).then(function (r) {
+    S.saving = false;
+    if (!r.ok) { toast(errMsg(r), true); render(true); return; }
+    S.qForm = null;
+    if (r.data && r.data.ok) { S.data = r.data; storeData(r.data); S.screen = 'check'; render(); toast(f.id ? 'Correzione salvata' : 'Questionario inviato, grazie!'); }
+    else reload('Questionario inviato', 'check');
+  }).catch(function (e) { S.saving = false; toast(errMsg(e), true); render(true); });
+}
+
 /* ---------- Azioni ---------- */
 function openEdit(date) {
   S.editDate = date || S.data.today;
@@ -480,6 +584,7 @@ document.addEventListener('click', function (e) {
   }
   if (b.dataset.date) { return openEdit(b.dataset.date); }
   if (b.dataset.tipo) { S.form.tipo = S.form.tipo === b.dataset.tipo ? null : b.dataset.tipo; return render(); }
+  if (b.dataset.qid) { S.qForm.ans[b.dataset.qid] = +b.dataset.qv; return render(true); }
   if (b.dataset.fame) { S.form.fame = S.form.fame === b.dataset.fame ? null : b.dataset.fame; return render(); }
   if (b.dataset.ciclo) { S.form.ciclo = S.form.ciclo === b.dataset.ciclo ? null : b.dataset.ciclo; return render(); }
   var a = b.dataset.act;
@@ -489,6 +594,9 @@ document.addEventListener('click', function (e) {
   if (a === 'newPlan') return newPlan();
   if (a === 'toggleRefeed') { S.planRefeed = !S.planRefeed; return render(); }
   if (a === 'savePlan') return savePlan();
+  if (a === 'saveQ') return saveQ();
+  if (a === 'editQ') return openQ(true);
+  if (a === 'cancelQ') { S.qForm = null; return render(); }
 });
 document.addEventListener('input', function (e) {
   var el = e.target;
@@ -499,6 +607,7 @@ document.addEventListener('input', function (e) {
     if (kc) kc.innerHTML = kcalText(S.form);
   }
   if (el.dataset.pf) S.planForm[el.dataset.pf] = el.value;
+  if (el.dataset.qt && S.qForm) S.qForm.ans[el.dataset.qt] = el.value;
   if (el.dataset.pd != null && el.dataset.k) {
     var i = +el.dataset.pd, d = S.planForm.days[i];
     d[el.dataset.k] = el.value;
