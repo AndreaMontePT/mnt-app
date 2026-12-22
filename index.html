@@ -24,15 +24,15 @@
 html,body{margin:0;overscroll-behavior-y:none;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer}
-#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);box-sizing:border-box}
-main{flex:1;padding:20px 20px 110px}
-.logo{display:block;margin-bottom:18px}
+#app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);box-sizing:border-box}
+main{flex:1;padding:12px 20px 16px}
+.logo{display:block;margin-bottom:12px}
 .eyebrow{font-size:13px;color:var(--mute);letter-spacing:.04em;text-transform:uppercase;font-weight:500}
 h1{margin:4px 0 0;font-size:28px;font-weight:800;letter-spacing:-.02em}
-.stack{display:flex;flex-direction:column;gap:16px}
+.stack{display:flex;flex-direction:column;gap:12px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .card{background:var(--card);border-radius:20px;padding:16px}
-.card.big{border-radius:24px;padding:20px}
+.card.big{border-radius:24px;padding:16px 20px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .chip{font-size:12px;font-weight:800;letter-spacing:.06em;padding:0 14px;min-height:36px;border-radius:999px;border:0;background:var(--acc);color:var(--bg);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
@@ -66,7 +66,7 @@ select.in{appearance:none;-webkit-appearance:none}
 table.plan{width:100%;border-collapse:collapse;font-size:15px}
 table.plan th{font-size:11px;color:var(--mute);font-weight:500;text-align:left;padding:10px 4px 6px;border-bottom:1px solid var(--line)}
 table.plan td{padding:12px 4px;border-bottom:1px solid var(--line)}
-nav{position:fixed;left:0;right:0;bottom:0;background:#0E0B09;border-top:1px solid #221C18;padding:8px 8px calc(12px + env(safe-area-inset-bottom))}
+nav{position:sticky;bottom:0;z-index:5;background:#0E0B09;border-top:1px solid #221C18;padding:8px 8px calc(12px + env(safe-area-inset-bottom))}
 nav .in-nav{max-width:480px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 nav button{background:none;border:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:700;color:var(--dim)}
 nav button.on{color:var(--acc)}
@@ -78,8 +78,8 @@ nav button.on{color:var(--acc)}
 </style>
 </head>
 <body>
-<div id="app"><main id="main"><div class="center">Caricamento…</div></main></div>
-<nav id="nav" hidden><div class="in-nav" id="navIn"></div></nav>
+<div id="app"><main id="main"><div class="center">Caricamento…</div></main>
+<nav id="nav" hidden><div class="in-nav" id="navIn"></div></nav></div>
 <div id="toast" class="toast" hidden></div>
 
 <script>
@@ -92,8 +92,11 @@ var TOKEN = null, KEY = null;
 // La chiave del dispositivo resta sul telefono, così il PIN si inserisce una volta sola.
 function storeKey(k) {
   KEY = k;
-  try { if (k) localStorage.setItem('mnt.key.' + TOKEN, k); else localStorage.removeItem('mnt.key.' + TOKEN); } catch (e) { /* archiviazione non disponibile: il PIN verrà richiesto alla prossima apertura */ }
+  try { if (k) localStorage.setItem('mnt.key.' + TOKEN, k); else { localStorage.removeItem('mnt.key.' + TOKEN); localStorage.removeItem('mnt.data.' + TOKEN); } } catch (e) { /* archiviazione non disponibile: il PIN verrà richiesto alla prossima apertura */ }
 }
+/* Ultimi dati letti, salvati solo su questo telefono: all'apertura l'app li mostra subito e li aggiorna in background. */
+function storeData(d) { try { localStorage.setItem('mnt.data.' + TOKEN, JSON.stringify(d)); } catch (e) {} }
+function loadData() { try { var d = JSON.parse(localStorage.getItem('mnt.data.' + TOKEN)); return d && d.ok ? d : null; } catch (e) { return null; } }
 function loadKey() { try { return localStorage.getItem('mnt.key.' + TOKEN); } catch (e) { return null; } }
 
 function call(action, payload) {
@@ -206,7 +209,7 @@ function viewOggi() {
   if (hasMacro()) {
     var kcal = v.kcal, circ = 2 * Math.PI * 52;
     var frac = t && kcal ? Math.min(1, kcal / t.kcal) : 0;
-    h += '<div class="card big row" style="gap:20px"><svg width="124" height="124" viewBox="0 0 124 124" role="img" aria-label="Calorie del giorno rispetto al target"><circle cx="62" cy="62" r="52" fill="none" stroke="#2A2420" stroke-width="12"/>' + (frac > 0 ? '<circle cx="62" cy="62" r="52" fill="none" stroke="#FF5400" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (circ * frac).toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 62 62)"/>' : '') + '<text x="62" y="60" text-anchor="middle" fill="#FFFAFF" font-size="24" font-weight="800" font-family="DM Sans, sans-serif">' + thousands(kcal || 0) + '</text><text x="62" y="80" text-anchor="middle" fill="#B8B0AB" font-size="12" font-family="DM Sans, sans-serif">' + (t ? 'di ' + thousands(t.kcal) + ' kcal' : 'kcal') + '</text></svg><div style="flex:1;display:flex;flex-direction:column;gap:12px">';
+    h += '<div class="card big row" style="gap:20px"><svg width="112" height="112" viewBox="0 0 124 124" role="img" aria-label="Calorie del giorno rispetto al target"><circle cx="62" cy="62" r="52" fill="none" stroke="#2A2420" stroke-width="12"/>' + (frac > 0 ? '<circle cx="62" cy="62" r="52" fill="none" stroke="#FF5400" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + (circ * frac).toFixed(1) + ' ' + circ.toFixed(1) + '" transform="rotate(-90 62 62)"/>' : '') + '<text x="62" y="60" text-anchor="middle" fill="#FFFAFF" font-size="24" font-weight="800" font-family="DM Sans, sans-serif">' + thousands(kcal || 0) + '</text><text x="62" y="80" text-anchor="middle" fill="#B8B0AB" font-size="12" font-family="DM Sans, sans-serif">' + (t ? 'di ' + thousands(t.kcal) + ' kcal' : 'kcal') + '</text></svg><div style="flex:1;display:flex;flex-direction:column;gap:12px">';
     [['pro', 'Proteine', '#FF5400'], ['carbo', 'Carboidrati', '#FFFAFF'], ['fat', 'Grassi', '#B8B0AB']].forEach(function (m) {
       if (!has(m[0])) return;
       var val = v[m[0]] || 0, tg = t ? t[m[0]] : null;
@@ -418,7 +421,7 @@ function saveDay() {
     S.saving = false;
     if (!r.ok) { toast(errMsg(r), true); render(); return; }
     var msg = r.skipped && r.skipped.filter(function (s) { return s.reason !== 'COLONNA_ASSENTE'; }).length ? 'Salvato, ma alcuni dati non sono stati scritti: avvisa il coach' : 'Giornata salvata';
-    if (r.data && r.data.ok) { S.data = r.data; S.screen = 'oggi'; S.dayType = null; render(); toast(msg); } else reload(msg, 'oggi');
+    if (r.data && r.data.ok) { S.data = r.data; storeData(r.data); S.screen = 'oggi'; S.dayType = null; render(); toast(msg); } else reload(msg, 'oggi');
   }).catch(function (e) { S.saving = false; toast(errMsg(e), true); render(); });
 }
 
@@ -444,7 +447,7 @@ function savePlan() {
   call('savePlan', { plan: { from: P.from, days: days } }).then(function (r) {
     S.saving = false;
     if (!r.ok) { toast(errMsg(r), true); render(); return; }
-    if (r.data && r.data.ok) { S.data = r.data; S.screen = 'piano'; S.dayType = null; render(); toast('Nuova prescrizione salvata'); } else reload('Nuova prescrizione salvata', 'piano');
+    if (r.data && r.data.ok) { S.data = r.data; storeData(r.data); S.screen = 'piano'; S.dayType = null; render(); toast('Nuova prescrizione salvata'); } else reload('Nuova prescrizione salvata', 'piano');
   }).catch(function (e) { S.saving = false; toast(errMsg(e), true); render(); });
 }
 
@@ -452,9 +455,20 @@ function reload(msg, screen) {
   return call('load', {}).then(function (r) {
     if (!r.ok && r.error === 'NON_AUTENTICATO') { storeKey(null); return showPin(); }
     if (!r.ok) throw r;
-    S.data = r; S.screen = screen || S.screen; S.dayType = null; render();
+    S.data = r; storeData(r); S.screen = screen || S.screen; S.dayType = null; render();
     if (msg) toast(msg);
   });
+}
+
+/* Aggiornamento silenzioso dopo l'apertura con i dati salvati: non tocca i moduli aperti né la posizione dello scorrimento. */
+function refreshQuiet() {
+  return call('load', {}).then(function (r) {
+    if (!r.ok && r.error === 'NON_AUTENTICATO') { storeKey(null); return showPin(); }
+    if (!r.ok) throw r;
+    S.data = r; storeData(r);
+    if (['oggi', 'andamento', 'piano'].indexOf(S.screen) < 0) return;
+    var y = window.scrollY; render(); window.scrollTo(0, y);
+  }).catch(function (e) { toast(errMsg(e), true); });
 }
 
 /* ---------- Eventi ---------- */
@@ -528,7 +542,11 @@ getToken().then(function (t) {
   TOKEN = t;
   if (!t) throw { error: 'LINK_NON_VALIDO' };
   KEY = loadKey();
-  return KEY ? reload(null, 'oggi') : showPin();
+  if (!KEY) return showPin();
+  var cached = loadData();
+  if (!cached) return reload(null, 'oggi');
+  S.data = cached; S.screen = 'oggi'; render();
+  return refreshQuiet();
 }).catch(fatal);
 </script>
 </body>
