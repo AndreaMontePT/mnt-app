@@ -193,7 +193,7 @@ var TYPE_LABEL = { ON: 'ON · ALLENAMENTO', OFF: 'OFF · RIPOSO', REFEED: 'REFEE
 /* ---------- Render ---------- */
 function render(keepScroll) {
   var m = document.getElementById('main'), y = window.scrollY;
-  var fn = { oggi: viewOggi, inserisci: viewInserisci, andamento: viewAndamento, piano: viewPiano, nuovo: viewNuovo, video: viewVideo, check: viewCheck }[S.screen];
+  var fn = { oggi: viewOggi, inserisci: viewInserisci, andamento: viewAndamento, piano: viewPiano, nuovo: viewNuovo, check: viewCheck }[S.screen];
   m.innerHTML = LOGO + fn();
   renderNav();
   window.scrollTo(0, keepScroll ? y : 0);
@@ -204,7 +204,6 @@ function renderNav() {
               ['andamento', 'Andamento', 'M3 17l6-6 4 4 8-8M15 7h6v6']];
   if (hasMacro()) tabs.push(['piano', 'Piano', 'M9 3h6v4H9zM7 5H5v16h14V5h-2M8 12h8M8 16h5']);
   if (S.data.questionario) tabs.push(['check', 'Check', 'M9 3h6v4H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4']);
-  tabs.push(['video', 'Video', 'M2 7h13v10H2zM15 11l6-3v8l-6-3']);
   var active = S.screen === 'inserisci' ? 'oggi' : S.screen === 'nuovo' ? 'piano' : S.screen;
   document.getElementById('navIn').innerHTML = tabs.map(function (t) {
     return '<button class="' + (t[0] === active ? 'on' : '') + '" data-go="' + t[0] + '">' + (t[0] === 'check' && qDue() ? '<i class="dot"></i>' : '') + '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + t[2] + '"></path></svg>' + t[1] + '</button>';
@@ -399,10 +398,6 @@ function viewNuovo() {
 function checkHtml(ck) {
   if (!ck.complete) return '<div class="small">Inserisci i tre macro: le kcal si calcolano da sole.</div>';
   return '<div class="row"><span class="small">Kcal del giorno</span><b style="font-size:20px;color:var(--acc)">' + thousands(ck.calc) + ' kcal</b></div>';
-}
-
-function viewVideo() {
-  return '<div class="center"><h1 style="color:var(--ink);font-size:26px">Video check</h1><p style="max-width:280px;margin:12px auto;line-height:1.5">In arrivo: qui potrai inviare i video delle tue esecuzioni al coach.</p></div>';
 }
 
 /* ---------- Questionario (ogni 4 settimane) ---------- */
