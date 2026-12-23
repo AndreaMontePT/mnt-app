@@ -544,7 +544,9 @@ function saveDay() {
   call('saveDay', { day: day }).then(function (r) {
     S.saving = false;
     if (!r.ok) { toast(errMsg(r), true); render(); return; }
-    var msg = r.skipped && r.skipped.filter(function (s) { return s.reason !== 'COLONNA_ASSENTE'; }).length ? 'Salvato, ma alcuni dati non sono stati scritti: avvisa il coach' : 'Giornata salvata';
+    var NOMI = { tipo: 'tipo di giornata (ON/OFF)', peso: 'peso', kcal: 'kcal', carbo: 'carboidrati', pro: 'proteine', fat: 'grassi', passi: 'passi', note: 'note', fame: 'fame', ciclo: 'ciclo' };
+    var nonScritti = (r.skipped || []).filter(function (s) { return s.reason !== 'COLONNA_ASSENTE'; }).map(function (s) { return NOMI[s.field] || s.field; });
+    var msg = nonScritti.length ? 'Salvato tutto tranne: ' + nonScritti.join(', ') + '. Avvisa il coach.' : 'Giornata salvata';
     if (r.data && r.data.ok) { S.data = r.data; storeData(r.data); S.screen = 'oggi'; S.dayType = null; render(); toast(msg); } else reload(msg, 'oggi');
   }).catch(function (e) { S.saving = false; toast(errMsg(e), true); render(); });
 }
