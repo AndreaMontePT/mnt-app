@@ -249,7 +249,7 @@ function viewOggi() {
 
   var L = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
   // Quando c'è il questionario da compilare, il suo avviso prende il posto della settimana: la schermata resta di un solo schermo.
-  if (qDue()) h += '<button class="qbar" data-go="check"><span>Questionario settimanale da compilare</span><span style="color:var(--acc)">›</span></button>';
+  if (qDue()) h += '<button class="qbar" data-go="check"><span>Questionario da compilare</span><span style="color:var(--acc)">›</span></button>';
   else h += '<div class="card row"><div><b style="font-size:14px">Questa settimana</b><div class="small">Giorni registrati</div></div><div style="display:flex;gap:6px">' + D.week.map(function (w, i) {
     return '<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div class="sq' + (w.logged ? ' on' : '') + '"></div><span class="small" style="font-size:11px">' + L[i] + '</span></div>';
   }).join('') + '</div></div>';
@@ -385,7 +385,7 @@ function viewVideo() {
   return '<div class="center"><h1 style="color:var(--ink);font-size:26px">Video check</h1><p style="max-width:280px;margin:12px auto;line-height:1.5">In arrivo: qui potrai inviare i video delle tue esecuzioni al coach.</p></div>';
 }
 
-/* ---------- Questionario settimanale ---------- */
+/* ---------- Questionario (ogni 4 settimane) ---------- */
 var Q_ORDER = ['ST1', 'ST2', 'ST3', 'CO1', 'ST4', 'ST5', 'CO2', 'FA1', 'CO3', 'SU1', 'SU2', 'SU3', 'SU4', 'SU5', 'SU6', 'IN1', 'AC1', 'AP1', 'AP2', 'AP3', 'AP4', 'AP5', 'AP6', 'CO4'];
 var Q_GROUP = { ST1: 'Come stai', SU1: 'Allenamento e dieta', AP1: 'Raccontami' };
 function daysFrom(a, b) { return Math.round((parseIso(b) - parseIso(a)) / 864e5); }
@@ -417,15 +417,15 @@ function viewCheck() {
     if (qDue()) { S.qForm = { id: null, ans: {}, tried: false }; }
     else {
       var next = shortDate(shiftIsoLocal(q.ultimo.date, q.giorni));
-      return '<div class="stack"><div><div class="eyebrow">Check settimanale</div><h1>Questionario</h1></div>' +
+      return '<div class="stack"><div><div class="eyebrow">Check ogni 4 settimane</div><h1>Questionario</h1></div>' +
         '<div class="card stack" style="gap:10px"><b style="font-size:15px">Inviato ' + esc(longDate(q.ultimo.date)) + ' ✓</b>' +
         '<div class="small" style="line-height:1.5">Il prossimo sarà da compilare dal ' + esc(next) + '. Fino ad allora puoi correggere le risposte.</div>' +
         '<button class="btn ghost" data-act="editQ">Correggi le risposte</button></div></div>';
     }
   }
   var f = S.qForm, miss = f.tried ? qMissing(f.ans).map(function (d) { return d.id; }) : [];
-  var h = '<div class="stack"><div><div class="eyebrow">' + (f.id ? 'Correzione' : 'Check settimanale') + '</div><h1>Questionario</h1>' +
-    '<div class="small" style="margin-top:6px;line-height:1.5">Pensa agli ultimi 7 giorni. Le domande con * sono obbligatorie.</div></div>';
+  var h = '<div class="stack"><div><div class="eyebrow">' + (f.id ? 'Correzione' : 'Check ogni 4 settimane') + '</div><h1>Questionario</h1>' +
+    '<div class="small" style="margin-top:6px;line-height:1.5">Pensa alle ultime 4 settimane. Le domande con * sono obbligatorie.</div></div>';
   Q_ORDER.forEach(function (id) {
     var d = qDef(id); if (!d || !qShown(d, f.ans)) return;
     if (Q_GROUP[id]) h += '<div class="eyebrow" style="margin-top:8px">' + Q_GROUP[id] + '</div>';
