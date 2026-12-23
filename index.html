@@ -12,7 +12,7 @@
 
 <base target="_top">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#050302">
 <!-- Il link contiene il codice personale: non va passato a siti esterni (es. font). -->
 <meta name="referrer" content="no-referrer">
@@ -21,7 +21,7 @@
 <style>
 :root{--bg:#050302;--card:#16120F;--line:#2A2420;--edge:#3A322D;--ink:#FFFAFF;--mute:#B8B0AB;--dim:#8C847F;--acc:#FF5400;--warn:#FF7A3D;--ok:#7DD68A}
 *{box-sizing:border-box}
-html,body{margin:0;overscroll-behavior-y:none;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+html,body{margin:0;overscroll-behavior-y:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer}
 #app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);box-sizing:border-box}
@@ -295,7 +295,7 @@ function viewInserisci() {
       return '<button class="' + (f.ciclo === o ? 'on' : '') + '" data-ciclo="' + esc(o) + '">' + esc(o) + '</button>';
     }).join('') + '</div></div>';
   }
-  if (has('note')) h += '<label class="f">Note per il coach<input class="in" style="font-size:15px;font-weight:500" maxlength="500" data-f="note" value="' + esc(f.note || '') + '" placeholder="Facoltative"></label>';
+  if (has('note')) h += '<label class="f">Note per il coach<input class="in" style="font-size:16px;font-weight:500" maxlength="500" data-f="note" value="' + esc(f.note || '') + '" placeholder="Facoltative"></label>';
   var w = S.warnPeso;
   if (w) h += '<div class="warn" role="alert"><b style="color:var(--warn)">Controlla il peso.</b> ' + dec1(w.peso) + ' kg è ' + dec1(Math.abs(w.peso - w.ref.peso)) + ' kg ' + (w.peso > w.ref.peso ? 'in più' : 'in meno') + ' dell’ultimo peso (' + dec1(w.ref.peso) + ' kg, ' + esc(shortDate(w.ref.date)) + '). Se è giusto, premi «Salva comunque».</div>';
   h += '<button class="btn" data-act="saveDay"' + (S.saving ? ' disabled' : '') + '>' + (S.saving ? 'Salvo…' : w ? 'Salva comunque' : 'Salva giornata') + '</button></div>';
@@ -645,6 +645,14 @@ function fatal(e) {
   document.getElementById('nav').hidden = true;
   document.getElementById('main').innerHTML = LOGO + '<div class="center">' + esc(errMsg(e)) + '</div>';
 }
+
+/* ---------- Niente zoom ----------
+   Su iPhone lo zoom con due dita e il doppio tocco restano attivi anche con user-scalable=no:
+   li blocchiamo qui, così la pagina non resta ingrandita. */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) {
+  document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });
+});
+document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
 /* ---------- Avvio ---------- */
 getToken().then(function (t) {
