@@ -75,6 +75,8 @@ nav button.on{color:var(--acc)}
 .center{text-align:center;padding-top:120px;color:var(--mute)}
 .sq{width:22px;height:22px;border-radius:7px;background:var(--line)}
 .sq.on{background:var(--acc)}
+.dayrow{display:flex;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;font-size:15px;color:var(--ink)}
+.dayrow:first-of-type{border-top:0}
 .scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .scale.s10{grid-template-columns:repeat(5,1fr)}
 .scale button{height:48px;border-radius:12px;border:1px solid var(--edge);background:var(--bg);font-size:17px;font-weight:800}
@@ -314,6 +316,7 @@ function viewAndamento() {
     stat('Peso medio', last ? dec1(last.peso) : '–', 'kg · ultima sett.') +
     stat('Ritmo medio', rate == null ? '–' : (rate > 0 ? '+' : '−') + dec1(Math.abs(rate)).replace(/^(\d+),(\d)$/, '$1,$2'), 'kg / sett.') +
     stat('Registrati', logged + '/' + Math.min(28, W.slice(-4).length * 7), 'giorni') + '</div>';
+  h += viewUltimiGiorni();
   if (pesi.length > 1) {
     var min = Math.min.apply(null, pesi.map(function (w) { return w.peso; })), max = Math.max.apply(null, pesi.map(function (w) { return w.peso; }));
     var pad = Math.max(0.3, (max - min) * 0.15); min -= pad; max += pad;
@@ -327,6 +330,23 @@ function viewAndamento() {
     return '<div class="card row" style="padding:12px 14px;border-radius:16px;font-size:14px"><b style="width:74px">Dal ' + shortDate(w.monday) + '</b><span style="flex:1">' + dec1(w.peso) + ' kg</span>' + (hasMacro() ? '<span style="color:var(--mute);width:92px">' + thousands(w.kcal) + ' kcal</span>' : '') + '<span style="color:var(--mute);width:32px;text-align:right">' + w.logged + '/7</span></div>';
   }).join('') + '</div></div>';
   return h;
+}
+/* Ultimi giorni uno per uno: il cliente vede subito che cosa ha inserito e che cosa manca. Toccando una riga la modifica. */
+function viewUltimiGiorni() {
+  var GG3 = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'], mac = hasMacro();
+  var rows = S.data.days.slice(0, 7).map(function (d, i) {
+    var v = d.values || {}, dt = parseIso(d.date);
+    var lbl = i === 0 ? 'Oggi' : i === 1 ? 'Ieri' : GG3[dt.getDay()] + ' ' + dt.getDate();
+    var peso = v.peso != null ? '<b>' + dec1(v.peso) + '</b> <span class="small">kg</span>' : '<span style="color:var(--dim)">–</span>';
+    var extra = [];
+    if (mac && v.kcal != null) extra.push(thousands(v.kcal) + ' kcal');
+    var passi = v.passi != null ? v.passi : v.passiDaNote;
+    if (passi != null) extra.push(thousands(passi) + ' passi');
+    return '<button class="dayrow" data-date="' + d.date + '"><span style="width:64px;text-align:left;font-weight:700">' + lbl + '</span>' +
+      '<span style="width:78px;text-align:left">' + peso + '</span><span class="small" style="flex:1;text-align:right">' + (extra.join(' · ') || (v.peso == null ? 'nessun dato' : '')) + '</span>' +
+      '<span style="color:var(--dim);margin-left:8px">›</span></button>';
+  }).join('');
+  return '<div class="card" style="padding:14px 16px"><div class="row" style="margin-bottom:4px"><b style="font-size:15px">Ultimi giorni</b><span class="small">tocca per modificare</span></div>' + rows + '</div>';
 }
 function stat(l, v, s) { return '<div class="card" style="padding:12px;border-radius:16px"><div class="small" style="font-size:11px">' + l + '</div><div style="font-size:20px;font-weight:800;margin-top:4px">' + v + '</div><div class="small" style="font-size:11px">' + s + '</div></div>'; }
 
