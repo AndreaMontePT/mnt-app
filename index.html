@@ -419,9 +419,9 @@ function showPay(force) {
   var quando = gg === 0 ? 'Scade oggi' : late ? 'Scaduta ' + longDate(r.date) : 'Scade ' + longDate(r.date) + (gg === 1 ? ' (domani)' : ' (tra ' + gg + ' giorni)');
   var resto = r.n && r.tot ? (r.n >= r.tot ? 'È l’ultima rata del percorso.' : 'Dopo questa ne resta' + (r.tot - r.n === 1 ? ' 1' : 'no ' + (r.tot - r.n)) + '.') : '';
   var da = r.resta != null ? r.resta : r.importo;
-  if (r.resta != null && r.importo != null && r.resta < r.importo) resto = 'Hai già versato ' + euro(r.importo - r.resta) + ' su ' + euro(r.importo) + '. ' + resto;
   var ultima = r.n && r.tot && r.n >= r.tot;
   var tutto = r.totale != null && !ultima ? 'In tutto restano da pagare ' + euro(r.totale) + (r.totale > da ? ', compresa questa rata.' : '.') : '';
+  if (tutto) resto = '';
   var m = document.createElement('div');
   m.className = 'modal' + (late || gg === 0 ? ' late' : ''); m.id = 'payModal';
   m.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Promemoria pagamento"><div class="eyebrow">Promemoria pagamento</div>' +
@@ -429,7 +429,7 @@ function showPay(force) {
     '<div style="margin-top:10px;font-size:15px;font-weight:700;color:' + (late || gg === 0 ? 'var(--warn)' : 'var(--ink)') + '">' + esc(quando) + '</div>' +
     (resto ? '<div class="small" style="margin-top:6px;font-size:13px">' + esc(resto) + '</div>' : '') +
     (tutto ? '<div class="small" style="margin-top:6px;font-size:13px">' + esc(tutto) + '</div>' : '') +
-    '<div class="small" style="margin-top:12px;line-height:1.5">Se hai già pagato, ignora questo messaggio: sparirà quando il coach registra il pagamento.</div>' +
+    '<div class="small" style="margin-top:12px;line-height:1.5">Se non ti è ancora arrivata la fattura, aspetta di riceverla prima di pagare.<br>Se hai già pagato o ci siamo accordati per i contanti, ignora questo messaggio.</div>' +
     '<button class="btn" style="margin-top:18px" data-act="closePay">Ok</button></div>';
   var old = document.getElementById('payModal'); if (old) old.remove();
   document.body.appendChild(m);
