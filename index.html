@@ -197,7 +197,7 @@ var TYPE_LABEL = { ON: 'ON · ALLENAMENTO', OFF: 'OFF · RIPOSO', REFEED: 'REFEE
 /* ---------- Render ---------- */
 function render(keepScroll) {
   var m = document.getElementById('main'), y = window.scrollY;
-  var fn = { oggi: viewOggi, inserisci: viewInserisci, andamento: viewAndamento, piano: viewPiano, nuovo: viewNuovo, check: viewCheck }[S.screen];
+  var fn = { oggi: viewOggi, inserisci: viewInserisci, andamento: viewAndamento, piano: viewPiano, nuovo: viewNuovo, check: viewCheck, pagamenti: viewPagamenti }[S.screen];
   m.innerHTML = LOGO + fn();
   renderNav();
   window.scrollTo(0, keepScroll ? y : 0);
@@ -208,9 +208,10 @@ function renderNav() {
               ['andamento', 'Andamento', 'M3 17l6-6 4 4 8-8M15 7h6v6']];
   if (hasMacro()) tabs.push(['piano', 'Piano', 'M9 3h6v4H9zM7 5H5v16h14V5h-2M8 12h8M8 16h5']);
   if (S.data.questionario) tabs.push(['check', 'Check', 'M9 3h6v4H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4']);
+  if (S.data.pagamenti) tabs.push(['pagamenti', 'Pagamenti', 'M3 6h18v12H3zM3 10h18M7 15h4']);
   var active = S.screen === 'inserisci' ? 'oggi' : S.screen === 'nuovo' ? 'piano' : S.screen;
   document.getElementById('navIn').innerHTML = tabs.map(function (t) {
-    return '<button class="' + (t[0] === active ? 'on' : '') + '" data-go="' + t[0] + '">' + (t[0] === 'check' && qDue() ? '<i class="dot"></i>' : '') + '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + t[2] + '"></path></svg>' + t[1] + '</button>';
+    return '<button class="' + (t[0] === active ? 'on' : '') + '" data-go="' + t[0] + '">' + (t[0] === 'check' && qDue() || t[0] === 'pagamenti' && rata() ? '<i class="dot"></i>' : '') + '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + t[2] + '"></path></svg>' + t[1] + '</button>';
   }).join('');
   document.getElementById('nav').hidden = false;
 }
@@ -254,7 +255,7 @@ function viewOggi() {
 
   var L = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
   // Quando c'è il questionario da compilare, il suo avviso prende il posto della settimana: la schermata resta di un solo schermo.
-  if (rataLate()) h += '<button class="paybar" data-act="showPay"><span>' + esc(rataTitle()) + ' da saldare</span><span style="color:var(--warn)">›</span></button>';
+  if (rataLate()) h += '<button class="paybar" data-go="pagamenti"><span>' + esc(rataTitle()) + ' da saldare</span><span style="color:var(--warn)">›</span></button>';
   else if (qDue()) h += '<button class="qbar" data-go="check"><span>Questionario da compilare</span><span style="color:var(--acc)">›</span></button>';
   else h += '<div class="card row"><div><b style="font-size:14px">Questa settimana</b><div class="small">Giorni registrati</div></div><div style="display:flex;gap:6px">' + D.week.map(function (w, i) {
     return '<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div class="sq' + (w.logged ? ' on' : '') + '"></div><span class="small" style="font-size:11px">' + L[i] + '</span></div>';
@@ -410,6 +411,24 @@ function rata() { return S.data && S.data.rata; }
 function rataLate() { var r = rata(); return !!r && daysFrom(S.data.today, r.date) <= 0; }
 function rataTitle() { var r = rata(); return 'Rata' + (r.n ? ' ' + r.n + (r.tot ? ' di ' + r.tot : '') : ''); }
 function euro(n) { return n == null ? '' : n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €'; }
+function viewPagamenti() {
+  var r = S.data.pagamenti;
+  if (!r) return '<div class="stack"><h1>Pagamenti</h1><div class="card small" style="font-size:14px">Nessuna rata da mostrare.</div></div>';
+  var gg = daysFrom(S.data.today, r.date), late = gg < 0, vicino = gg <= 3, da = r.resta != null ? r.resta : r.importo;
+  var quando = late ? 'Scaduta ' + longDate(r.date) : gg === 0 ? 'Scade oggi' : 'Scade ' + longDate(r.date) + (gg === 1 ? ' (domani)' : ' (tra ' + gg + ' giorni)');
+  var h = '<div class="stack"><div><div class="eyebrow">Il tuo percorso</div><h1>Pagamenti</h1></div>';
+  h += '<div class="card big stack" style="gap:8px"><div class="small" style="font-size:14px">Prossima rata' + (r.n && r.tot ? ' · ' + r.n + ' di ' + r.tot : '') + '</div>' +
+    (da != null ? '<div style="font-size:34px;font-weight:800;line-height:1.1">' + esc(euro(da)) + '</div>' : '') +
+    '<div style="font-size:15px;font-weight:700;color:' + (vicino ? 'var(--warn)' : 'var(--ink)') + '">' + esc(quando) + '</div></div>';
+  if (r.n && r.tot) {
+    var fatte = r.n - 1, manca = r.tot - fatte, seg = '';
+    if (r.tot <= 24) for (var i = 1; i <= r.tot; i++) seg += '<div style="flex:1;height:8px;border-radius:4px;background:' + (i <= fatte ? 'var(--acc)' : 'var(--line)') + '"></div>';
+    h += '<div class="card stack" style="gap:12px"><div class="row"><b style="font-size:15px">' + (manca === 1 ? 'Ti manca 1 rata' : 'Ti mancano ' + manca + ' rate') + '</b><span class="small" style="font-size:13px">' + fatte + ' di ' + r.tot + (fatte === 1 ? ' saldata' : ' saldate') + '</span></div>' +
+      (seg ? '<div aria-hidden="true" style="display:flex;gap:6px">' + seg + '</div>' : '') +
+      (r.totale != null ? '<div class="row" style="font-size:15px"><span style="color:var(--mute)">Resta da pagare in tutto</span><b>' + esc(euro(r.totale)) + '</b></div>' : '') + '</div>';
+  }
+  return h + '<div class="small" style="font-size:13px;line-height:1.5">Se non ti è ancora arrivata la fattura, aspetta di riceverla prima di pagare.<br>I pagamenti appena fatti compaiono qui quando il coach li registra.</div></div>';
+}
 function showPay(force) {
   var r = rata(); if (!r) return;
   var key = 'mnt.pay.' + TOKEN, mark = r.date + '|' + S.data.today;
@@ -622,7 +641,8 @@ function refreshQuiet() {
     if (!r.ok && r.error === 'NON_AUTENTICATO') { storeKey(null); return showPin(); }
     if (!r.ok) throw r;
     S.data = r; storeData(r); showPay();
-    if (['oggi', 'andamento', 'piano'].indexOf(S.screen) < 0) return;
+    if (S.screen === 'pagamenti' && !r.pagamenti) S.screen = 'oggi';
+    if (['oggi', 'andamento', 'piano', 'pagamenti'].indexOf(S.screen) < 0) return;
     var y = window.scrollY; render(); window.scrollTo(0, y);
   }).catch(function (e) { toast(errMsg(e), true); });
 }
@@ -647,7 +667,6 @@ document.addEventListener('click', function (e) {
   if (a === 'toggleRefeed') { S.planRefeed = !S.planRefeed; return render(); }
   if (a === 'savePlan') return savePlan();
   if (a === 'saveQ') return saveQ();
-  if (a === 'showPay') return showPay(true);
   if (a === 'closePay') { var pm = document.getElementById('payModal'); if (pm) pm.remove(); return; }
   if (a === 'editQ') return openQ(true);
   if (a === 'cancelQ') { S.qForm = null; return render(); }
