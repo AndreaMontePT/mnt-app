@@ -75,6 +75,10 @@ nav button.on{color:var(--acc)}
 .center{text-align:center;padding-top:120px;color:var(--mute)}
 .sq{width:22px;height:22px;border-radius:7px;background:var(--line)}
 .sq.on{background:var(--acc)}
+.modal{position:fixed;inset:0;background:rgba(5,3,2,.72);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+.modal>div{width:100%;max-width:440px;background:var(--card);border:1px solid var(--edge);border-radius:24px;padding:22px 20px}
+.modal.late>div{border-color:var(--warn)}
+.paybar{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;border:1px solid var(--warn);background:#2A1608;border-radius:16px;padding:14px 16px;font-size:14px;font-weight:700}
 .dayrow{display:flex;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;font-size:15px;color:var(--ink)}
 .dayrow:first-of-type{border-top:0}
 .scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
@@ -250,7 +254,8 @@ function viewOggi() {
 
   var L = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
   // Quando c'è il questionario da compilare, il suo avviso prende il posto della settimana: la schermata resta di un solo schermo.
-  if (qDue()) h += '<button class="qbar" data-go="check"><span>Questionario da compilare</span><span style="color:var(--acc)">›</span></button>';
+  if (rataLate()) h += '<button class="paybar" data-act="showPay"><span>' + esc(rataTitle()) + ' da saldare</span><span style="color:var(--warn)">›</span></button>';
+  else if (qDue()) h += '<button class="qbar" data-go="check"><span>Questionario da compilare</span><span style="color:var(--acc)">›</span></button>';
   else h += '<div class="card row"><div><b style="font-size:14px">Questa settimana</b><div class="small">Giorni registrati</div></div><div style="display:flex;gap:6px">' + D.week.map(function (w, i) {
     return '<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><div class="sq' + (w.logged ? ' on' : '') + '"></div><span class="small" style="font-size:11px">' + L[i] + '</span></div>';
   }).join('') + '</div></div>';
@@ -398,6 +403,31 @@ function viewNuovo() {
 function checkHtml(ck) {
   if (!ck.complete) return '<div class="small">Inserisci i tre macro: le kcal si calcolano da sole.</div>';
   return '<div class="row"><span class="small">Kcal del giorno</span><b style="font-size:20px;color:var(--acc)">' + thousands(ck.calc) + ' kcal</b></div>';
+}
+
+/* ---------- Promemoria rata (solo Coaching, da 3 giorni prima) ---------- */
+function rata() { return S.data && S.data.rata; }
+function rataLate() { var r = rata(); return !!r && daysFrom(S.data.today, r.date) <= 0; }
+function rataTitle() { var r = rata(); return 'Rata' + (r.n ? ' ' + r.n + (r.tot ? ' di ' + r.tot : '') : ''); }
+function euro(n) { return n == null ? '' : n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €'; }
+function showPay(force) {
+  var r = rata(); if (!r) return;
+  var key = 'mnt.pay.' + TOKEN, mark = r.date + '|' + S.data.today;
+  if (!force) { try { if (localStorage.getItem(key) === mark) return; } catch (e) {} }
+  try { localStorage.setItem(key, mark); } catch (e) {}
+  var gg = daysFrom(S.data.today, r.date), late = gg < 0;
+  var quando = gg === 0 ? 'Scade oggi' : late ? 'Scaduta ' + longDate(r.date) : 'Scade ' + longDate(r.date) + (gg === 1 ? ' (domani)' : ' (tra ' + gg + ' giorni)');
+  var resto = r.n && r.tot ? (r.n >= r.tot ? 'È l’ultima rata del percorso.' : 'Dopo questa ne resta' + (r.tot - r.n === 1 ? ' 1' : 'no ' + (r.tot - r.n)) + '.') : '';
+  var m = document.createElement('div');
+  m.className = 'modal' + (late || gg === 0 ? ' late' : ''); m.id = 'payModal';
+  m.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Promemoria pagamento"><div class="eyebrow">Promemoria pagamento</div>' +
+    '<h1 style="font-size:24px;margin-top:6px">' + esc(rataTitle()) + (r.importo != null ? ' · ' + esc(euro(r.importo)) : '') + '</h1>' +
+    '<div style="margin-top:10px;font-size:15px;font-weight:700;color:' + (late || gg === 0 ? 'var(--warn)' : 'var(--ink)') + '">' + esc(quando) + '</div>' +
+    (resto ? '<div class="small" style="margin-top:6px;font-size:13px">' + esc(resto) + '</div>' : '') +
+    '<div class="small" style="margin-top:12px;line-height:1.5">Se hai già pagato, ignora questo messaggio: sparirà quando il coach registra il pagamento.</div>' +
+    '<button class="btn" style="margin-top:18px" data-act="closePay">Ok</button></div>';
+  var old = document.getElementById('payModal'); if (old) old.remove();
+  document.body.appendChild(m);
 }
 
 /* ---------- Questionario (ogni 4 settimane) ---------- */
@@ -576,7 +606,7 @@ function reload(msg, screen) {
   return call('load', {}).then(function (r) {
     if (!r.ok && r.error === 'NON_AUTENTICATO') { storeKey(null); return showPin(); }
     if (!r.ok) throw r;
-    S.data = r; storeData(r); S.screen = screen || S.screen; S.dayType = null; render();
+    S.data = r; storeData(r); S.screen = screen || S.screen; S.dayType = null; render(); showPay();
     if (msg) toast(msg);
   });
 }
@@ -586,7 +616,7 @@ function refreshQuiet() {
   return call('load', {}).then(function (r) {
     if (!r.ok && r.error === 'NON_AUTENTICATO') { storeKey(null); return showPin(); }
     if (!r.ok) throw r;
-    S.data = r; storeData(r);
+    S.data = r; storeData(r); showPay();
     if (['oggi', 'andamento', 'piano'].indexOf(S.screen) < 0) return;
     var y = window.scrollY; render(); window.scrollTo(0, y);
   }).catch(function (e) { toast(errMsg(e), true); });
@@ -612,6 +642,8 @@ document.addEventListener('click', function (e) {
   if (a === 'toggleRefeed') { S.planRefeed = !S.planRefeed; return render(); }
   if (a === 'savePlan') return savePlan();
   if (a === 'saveQ') return saveQ();
+  if (a === 'showPay') return showPay(true);
+  if (a === 'closePay') { var pm = document.getElementById('payModal'); if (pm) pm.remove(); return; }
   if (a === 'editQ') return openQ(true);
   if (a === 'cancelQ') { S.qForm = null; return render(); }
 });
