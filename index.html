@@ -22,7 +22,7 @@
 :root{--bg:#050302;--card:#16120F;--line:#2A2420;--edge:#3A322D;--ink:#FFFAFF;--mute:#B8B0AB;--dim:#8C847F;--acc:#FF5400;--warn:#FF7A3D;--ok:#7DD68A}
 *{box-sizing:border-box}
 html,body{margin:0;overscroll-behavior-y:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
-button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer}
 #app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);box-sizing:border-box}
 main{flex:1;padding:12px 20px 16px}
@@ -92,10 +92,29 @@ textarea.in{height:auto;min-height:84px;padding:12px 14px;font-size:16px;font-we
 nav button{position:relative}
 nav button i.dot{position:absolute;top:6px;left:calc(50% + 8px);width:8px;height:8px;border-radius:4px;background:var(--acc)}
 .qbar{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;border:1px solid var(--acc);background:#2A1608;border-radius:16px;padding:14px 16px;font-size:14px;font-weight:700}
+/* Anamnesi iniziale */
+.anfoot{position:sticky;bottom:0;z-index:5;background:#0E0B09;border-top:1px solid #221C18;padding:12px 20px calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px}
+.anfoot[hidden]{display:none}
+.anfoot .btn.ghost{width:96px;flex:none;height:56px;border-radius:18px}
+.anam .big{font-size:15px;line-height:1.5;color:var(--mute);margin:0}
+.anam .prog{display:flex;gap:5px;margin:2px 0 4px}.anam .prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}.anam .prog i.on{background:var(--acc)}
+.anam .q{font-size:15px;font-weight:700;line-height:1.35;margin-bottom:10px;display:block}.anam .q em{font-style:normal;font-weight:500;color:var(--dim);font-size:13px}
+.anam .hint{font-size:13px;color:var(--mute);margin:-6px 0 10px;line-height:1.45}
+.anam .card.miss{box-shadow:0 0 0 2px var(--warn)}.anam .err{color:var(--warn);font-size:13px;font-weight:700;margin-top:8px}.anam .warn{margin-top:10px;font-size:14px}
+.anam .in{background:var(--bg);font-size:17px;font-weight:500;caret-color:var(--acc);-webkit-user-select:text;user-select:text;min-width:0}.anam textarea.in{font-size:16px;display:block}
+.anam input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}
+.anam .in::placeholder{color:var(--dim)}
+.anam .unit{display:flex;align-items:center;gap:10px}.anam .unit span{color:var(--mute);font-weight:700}
+.anam .seg button{flex:1 1 auto;min-height:48px;padding:0 14px;background:var(--bg);font-size:15px}.anam .seg button.on{background:var(--acc)}
+.anam .seg+.seg,.anam .seg+.in{margin-top:10px}.anam .seg.multi button{flex:0 1 auto;min-height:44px;font-size:14px}
+.anam .list{padding:4px 16px}.anam .list button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;border-top:1px solid var(--line);padding:14px 0;text-align:left;font-weight:700;font-size:15px}.anam .list button:first-child{border:0}.anam .list span{font-size:13px;font-weight:500;color:var(--mute);flex:none}.anam .list .ko{color:var(--warn)}
+.anam .chk{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45;cursor:pointer}.anam .chk input{width:24px;height:24px;flex:none;accent-color:var(--acc);margin:0}
+.anam .tag{align-self:flex-start;background:#2A1608;color:var(--warn);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
 <div id="app"><main id="main"><div class="center">Caricamento…</div></main>
+<div id="anFoot" class="anfoot" hidden></div>
 <nav id="nav" hidden><div class="in-nav" id="navIn"></div></nav></div>
 <div id="toast" class="toast" hidden></div>
 
@@ -158,6 +177,9 @@ function toast(msg, err) {
 }
 
 var ERR = {
+  CONSENSO_MANCANTE: 'Per inviare servono tutte e due le conferme sulla privacy.',
+  ANAMNESI_DA_COMPILARE: 'Prima compila l’anamnesi: chiudi e riapri l’app.',
+  FILE_NON_COLLEGATO: 'Il tuo percorso non è ancora pronto. Riprova più tardi.',
   RISPOSTE_MANCANTI: 'Mancano alcune risposte obbligatorie.',
   RISPOSTA_NON_VALIDA: 'Una risposta non è valida: controlla i numeri.',
   NON_MODIFICABILE: 'Questo questionario non si può più correggere: compilane uno nuovo.',
@@ -196,6 +218,13 @@ var TYPE_LABEL = { ON: 'ON · ALLENAMENTO', OFF: 'OFF · RIPOSO', REFEED: 'REFEE
 
 /* ---------- Render ---------- */
 function render(keepScroll) {
+  if (S.data.anamnesi || AN.sent) return anRender(keepScroll);
+  document.getElementById('anFoot').hidden = true;
+  if (S.data.attesa) {
+    document.getElementById('nav').hidden = true;
+    document.getElementById('main').innerHTML = LOGO + '<div class="stack anam"><h1>Ciao, ' + esc(S.data.nome.split(' ')[0]) + '</h1><p class="big">Sto preparando il tuo percorso. Appena è pronto lo trovi qui: riapri l’app più tardi.</p></div>';
+    return window.scrollTo(0, 0);
+  }
   var m = document.getElementById('main'), y = window.scrollY;
   var fn = { oggi: viewOggi, inserisci: viewInserisci, andamento: viewAndamento, piano: viewPiano, nuovo: viewNuovo, check: viewCheck, pagamenti: viewPagamenti }[S.screen];
   m.innerHTML = LOGO + fn();
@@ -630,6 +659,7 @@ function reload(msg, screen) {
   return call('load', {}).then(function (r) {
     if (!r.ok && r.error === 'NON_AUTENTICATO') { storeKey(null); return showPin(); }
     if (!r.ok) throw r;
+    if (!r.anamnesi) anClear();
     S.data = r; storeData(r); S.screen = screen || S.screen; S.dayType = null; render(); showPay();
     if (msg) toast(msg);
   });
@@ -640,16 +670,177 @@ function refreshQuiet() {
   return call('load', {}).then(function (r) {
     if (!r.ok && r.error === 'NON_AUTENTICATO') { storeKey(null); return showPin(); }
     if (!r.ok) throw r;
-    S.data = r; storeData(r); showPay();
+    var was = S.data;
+    if (AN.busy || AN.sent) return;                       // invio in corso o appena fatto: decide quello
+    S.data = r; storeData(r);
+    if (!r.anamnesi) anClear(); else if (was.anamnesi) return;   // sta compilando: non si tocca la schermata
+    if (r.anamnesi || r.attesa || was.anamnesi || was.attesa) { S.screen = 'oggi'; render(); return showPay(); }
+    showPay();
     if (S.screen === 'pagamenti' && !r.pagamenti) S.screen = 'oggi';
     if (['oggi', 'andamento', 'piano', 'pagamenti'].indexOf(S.screen) < 0) return;
     var y = window.scrollY; render(); window.scrollTo(0, y);
   }).catch(function (e) { toast(errMsg(e), true); });
 }
 
+/* ---------- Anamnesi iniziale ----------
+   Domande e testi arrivano dal server (S.data.anamnesi). La bozza resta solo su questo telefono
+   e si cancella con l'invio. */
+var AN = { d: null, sent: null, busy: false };
+function anKey() { return 'mnt.anam.' + TOKEN; }
+function anSave() { try { localStorage.setItem(anKey(), JSON.stringify(AN.d)); } catch (e) {} }
+function anClear() { AN.d = null; try { localStorage.removeItem(anKey()); } catch (e) {} }
+function anDraft() {
+  if (AN.d) return AN.d;
+  try { AN.d = JSON.parse(localStorage.getItem(anKey())); } catch (e) {}
+  if (!AN.d || !AN.d.a || !AN.d.rid) {
+    var r = ''; while (r.length < 24) r += Math.random().toString(36).slice(2);
+    AN.d = { rid: r.slice(0, 24), a: {}, ok: [false, false], step: 0, max: 0, tried: {}, edit: false, cfw: '' };
+  }
+  AN.d.v = 'home'; AN.d.edit = false;      // si riapre sempre dal benvenuto, con «Riprendi»
+  return AN.d;
+}
+function anSteps() { return S.data.anamnesi.steps; }
+function anQs(i) {
+  var a = AN.d.a;
+  return anSteps()[i].q.filter(function (d) { return !(d.c && S.data.percorso === 'NUTRIZIONE') && !(d.se && a[d.se[0]] !== d.se[1]); });
+}
+/* Codice fiscale: forma, carattere di controllo e confronto con data di nascita e sesso (solo un avviso). */
+var CF_OM = 'LMNPQRSTUV', CF_ODD = [1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 10, 22, 25, 24, 23];
+function cfOk(v) {
+  if (!/^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/.test(v)) return false;
+  var t = 0;
+  for (var i = 0; i < 15; i++) { var k = /\d/.test(v[i]) ? +v[i] : v.charCodeAt(i) - 65; t += i % 2 ? k : CF_ODD[k]; }
+  return String.fromCharCode(65 + t % 26) === v[15];
+}
+function cfKey() { var a = AN.d.a; return [a.CODICE_FISCALE, a.DATA_NASCITA, a.SESSO].join('|'); }
+function cfWarn() {
+  var a = AN.d.a, v = a.CODICE_FISCALE || '';
+  if (!cfOk(v) || !a.DATA_NASCITA || !a.SESSO) return '';
+  var dig = function (s) { return +s.split('').map(function (c) { var k = CF_OM.indexOf(c); return k >= 0 ? k : c; }).join(''); };
+  var g = dig(v.slice(9, 11)), p = a.DATA_NASCITA.split('-').map(Number);
+  var data = dig(v.slice(6, 8)) === p[0] % 100 && 'ABCDEHLMPRST'.indexOf(v[8]) + 1 === p[1] && (g > 40 ? g - 40 : g) === p[2];
+  var sex = (g > 40 ? 'DONNA' : 'UOMO') === a.SESSO;
+  if (data && sex) return '';
+  return 'Non corrisponde ' + (!data && !sex ? 'alla data di nascita e al sesso' : !data ? 'alla data di nascita' : 'al sesso') + ' che hai indicato. Controlla di aver messo il tuo codice. Se è giusto, tocca di nuovo ' + (AN.d.edit ? 'Al riepilogo' : 'Avanti') + '.';
+}
+function anBad(d) {
+  var a = AN.d.a, v = String(a[d.id] == null ? '' : a[d.id]).trim();
+  if (!v) return d.req ? 'Risposta obbligatoria' : '';
+  if (d.t === 'num') {
+    var n = numIn(v);
+    if (n == null || isNaN(n)) return 'Scrivi solo un numero';
+    if (d.int && n % 1) return 'Scrivi un numero intero';
+    if (n < d.min || n > d.max) return 'Controlla il valore: deve stare tra ' + d.min + ' e ' + thousands(d.max);
+  }
+  if (d.t === 'data' && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v >= S.data.today || v < '1900-01-01')) return 'Controlla la data';
+  if (d.id === 'EMAIL' && !/^\S+@\S+\.\S+$/.test(v)) return 'Controlla l’email';
+  if (d.id === 'PROVINCIA' && !/^[A-Z]{2}$/.test(v)) return 'Scrivi la sigla di 2 lettere, es. PV';
+  if (d.id === 'CAP' && !/^\d{5}$/.test(v)) return 'Il CAP ha 5 cifre';
+  if (d.id === 'CODICE_FISCALE') { if (v.length !== 16) return 'Il codice fiscale ha 16 caratteri'; if (!cfOk(v)) return 'C’è un errore di battitura: ricontrolla il codice'; }
+  if (d.t === 'sn' && d.d && v === 'SI' && !String(a[d.id + '_DETT'] || '').trim() && !(a[d.id + '_M'] || []).length) return d.m ? 'Tocca almeno una voce o scrivila' : 'Aggiungi il dettaglio';
+  return '';
+}
+function anErrs(i) { return anQs(i).filter(anBad); }
+function anField(d) {
+  var D = AN.d, v = D.a[d.id] == null ? '' : D.a[d.id], e = D.tried[D.step] ? anBad(d) : '', c;
+  var seg = function (o) { return '<div class="seg" role="group" aria-label="' + esc(d.q) + '">' + o.map(function (k) { return '<button type="button" data-an="set" data-id="' + d.id + '" data-v="' + esc(k[0]) + '" aria-pressed="' + (v === k[0]) + '" class="' + (v === k[0] ? 'on' : '') + '">' + esc(k[1]) + '</button>'; }).join('') + '</div>'; };
+  var area = function (id, val, ph, lab) { return '<textarea class="in" id="an-' + id + '" data-af="' + id + '" maxlength="1000" placeholder="' + esc(ph || '') + '"' + (lab ? ' aria-label="' + esc(lab) + '"' : '') + '>' + esc(val) + '</textarea>'; };
+  var inp = function (im, type) { return '<input class="in" id="an-' + d.id + '" data-af="' + d.id + '" type="' + type + '"' + (im ? ' inputmode="' + im + '"' : '') + (d.up ? ' data-up="' + d.up + '" autocapitalize="characters" autocorrect="off" spellcheck="false"' : ' maxlength="' + (d.max && d.t === 'txt' ? d.max : 1000) + '"') + (d.im === 'email' ? ' autocapitalize="none" autocorrect="off"' : '') + ' placeholder="' + esc(d.p || '') + '" value="' + esc(v) + '" autocomplete="off">'; };
+  if (d.t === 'opt') c = seg(d.o);
+  else if (d.t === 'sn') {
+    c = seg([['NO', 'No'], ['SI', 'Sì']]);
+    if (v === 'SI' && d.m) { var on = D.a[d.id + '_M'] || []; c += '<div class="seg multi" role="group" aria-label="Voci più comuni">' + d.m.map(function (k) { var x = on.indexOf(k) >= 0; return '<button type="button" data-an="multi" data-id="' + d.id + '" data-v="' + esc(k) + '" aria-pressed="' + x + '" class="' + (x ? 'on' : '') + '">' + esc(k) + '</button>'; }).join('') + '</div>'; }
+    if (v === 'SI' && d.d) c += area(d.id + '_DETT', D.a[d.id + '_DETT'] || '', d.d, d.d);
+  }
+  else if (d.t === 'area') c = area(d.id, v, d.p);
+  else if (d.t === 'num') c = '<div class="unit">' + inp(d.int ? 'numeric' : 'decimal', 'text') + '<span>' + esc(d.u) + '</span></div>';
+  else c = d.t === 'data' ? inp('', 'date') : inp(d.im, 'text');
+  var w = d.id === 'CODICE_FISCALE' && !e && D.cfw === cfKey() ? cfWarn() : '';
+  var tag = d.t === 'opt' || d.t === 'sn' ? 'div' : 'label';
+  return '<div class="card' + (e ? ' miss' : '') + '" id="anc-' + d.id + '"><' + tag + ' class="q"' + (tag === 'label' ? ' for="an-' + d.id + '"' : '') + '>' + esc(d.q) + (d.req ? '' : ' <em>facoltativa</em>') + '</' + tag + '>' +
+    (d.h ? '<div class="hint">' + esc(d.h) + '</div>' : '') + c + (e ? '<div class="err" role="alert">' + e + '</div>' : w ? '<div class="warn" role="alert">' + w + '</div>' : '') + '</div>';
+}
+function anBtn(act, txt, cls, off) { return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-an="' + act + '"' + (off ? ' disabled' : '') + '>' + txt + '</button>'; }
+function anViews() {
+  if (AN.sent) return ['<h1>Inviata, grazie!</h1><p class="big">' + (AN.sent.attesa ? 'Leggo tutto e preparo il tuo percorso. Appena è pronto lo trovi qui, in questa app.' : 'Leggo tutto e preparo il tuo percorso. Da adesso puoi usare l’app ogni giorno.') + '</p>', anBtn('app', AN.sent.attesa ? 'Ho capito' : 'Vai all’app')];
+  var D = anDraft(), st = anSteps(), P = S.data.anamnesi.privacy;
+  if (D.v === 'privacy') return ['<h1>I tuoi dati</h1><p class="big">' + esc(P.intro) + '</p>' + (P.provvisorio ? '<div class="tag">Testi provvisori: solo per le prove</div>' : '') +
+    [P.informativa, P.salute].map(function (t, i) { return '<label class="card chk"><input type="checkbox" data-ak="' + i + '"' + (D.ok[i] ? ' checked' : '') + '><span>' + esc(t) + '</span></label>'; }).join('') +
+    (/^https:\/\//.test(P.link) ? '<a href="' + esc(P.link) + '" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700;font-size:14px;padding:10px 0">Leggi l’informativa</a>' : ''),
+    anBtn('home', 'Indietro', 'ghost') + anBtn('ok', 'Continua', '', !(D.ok[0] && D.ok[1]))];
+  if (D.v === 'step') { var s = st[D.step]; return ['<div><div class="row"><span class="small" style="font-size:13px">Passaggio ' + (D.step + 1) + ' di ' + st.length + '</span><button type="button" class="link" style="min-height:44px;font-size:14px" data-an="home">Continua dopo</button></div><div class="prog" aria-hidden="true">' +
+    st.map(function (_, k) { return '<i class="' + (k <= D.step ? 'on' : '') + '"></i>'; }).join('') + '</div><h1 style="margin-top:12px">' + esc(s.t) + '</h1><div class="small" style="font-size:14px;margin-top:4px">' + esc(s.s) + '</div></div>' + anQs(D.step).map(anField).join(''),
+    anBtn('prev', 'Indietro', 'ghost') + anBtn('next', D.edit ? 'Al riepilogo' : 'Avanti')]; }
+  if (D.v === 'fine') {
+    var k = st.map(function (_, i) { return anErrs(i).length; }), tot = k.reduce(function (a, b) { return a + b; }, 0);
+    return ['<h1>Ci siamo quasi</h1><p class="big">Controlla e invia. Tocca un passaggio per correggerlo.</p><div class="card list">' + st.map(function (s, i) {
+      return '<button type="button" data-an="edit" data-v="' + i + '">' + esc(s.t) + '<span class="' + (k[i] ? 'ko' : '') + '">' + (k[i] ? (k[i] === 1 ? 'manca 1 risposta' : 'mancano ' + k[i] + ' risposte') : anQs(i).filter(function (d) { return String(D.a[d.id] || '').trim(); }).length + ' risposte') + '</span></button>'; }).join('') +
+      '</div><div class="small" style="font-size:14px;line-height:1.5">Dopo l’invio, se vuoi cambiare qualcosa, scrivi al tuo coach.</div>', anBtn('prev', 'Indietro', 'ghost') + anBtn('send', AN.busy ? 'Invio…' : 'Invia', '', tot || AN.busy)];
+  }
+  var go = Object.keys(D.a).length > 0, nm = String(D.a.NOME || S.data.nome).trim().split(' ')[0];
+  return ['<h1>Ciao, ' + esc(nm) + '</h1><p class="big">Prima di iniziare ho bisogno di conoscerti. Compila l’anamnesi: da qui parte il tuo percorso.</p><div class="card stack" style="gap:14px"><b>Come funziona</b><p class="big">Sei passaggi. Molte domande si risolvono con un tocco.</p><p class="big">Puoi fermarti quando vuoi: le risposte restano su questo telefono e riprendi da dove eri.</p><p class="big">Tieni a portata di mano il codice fiscale e i nomi dei farmaci, se ne prendi.</p></div>' +
+    (go ? '<div class="tag">Eri al passaggio ' + (D.step + 1) + ' di ' + st.length + ': ' + esc(st[D.step].t) + '</div>' : ''), anBtn('start', go ? 'Riprendi' : 'Inizia')];
+}
+function anRender(keep) {
+  var y = window.scrollY, v = anViews(), f = document.getElementById('anFoot');
+  document.getElementById('nav').hidden = true;
+  document.getElementById('main').innerHTML = LOGO + '<div class="stack anam">' + v[0] + '</div>';
+  f.innerHTML = v[1]; f.hidden = false;
+  window.scrollTo(0, keep ? y : 0);
+}
+function anGo(v, step) { document.getElementById('toast').hidden = true; AN.d.v = v; if (step != null) AN.d.step = step; anSave(); anRender(); }
+function anShow(id) { document.getElementById('anc-' + id).scrollIntoView({ block: 'center' }); }
+function anNext() {
+  var D = AN.d; D.tried[D.step] = true;
+  var e = anErrs(D.step);
+  if (e.length) { anRender(true); toast(e.length === 1 ? 'Manca o va corretta 1 risposta' : 'Mancano o vanno corrette ' + e.length + ' risposte', true); return anShow(e[0].id); }
+  document.getElementById('toast').hidden = true;
+  if (D.step === 0 && cfWarn() && D.cfw !== cfKey()) { D.cfw = cfKey(); anSave(); anRender(true); return anShow('CODICE_FISCALE'); }
+  D.max = Math.max(D.max, D.step + 1);
+  if (D.edit || D.step === anSteps().length - 1) { D.edit = false; return anGo('fine'); }
+  anGo('step', D.step + 1);
+}
+function anSend() {
+  if (AN.busy) return;
+  var D = AN.d; AN.busy = true; anRender(true);
+  call('saveAnamnesi', { a: { rid: D.rid, informativa: D.ok[0], salute: D.ok[1], ans: D.a } }).then(function (r) {
+    if (!r.ok && r.error === 'NON_AUTENTICATO') { AN.busy = false; storeKey(null); return showPin(); }
+    if (!r.ok) throw r;
+    AN.busy = false; anClear(); AN.sent = r.data; S.data = r.data; storeData(r.data); S.screen = 'oggi'; anRender();
+  }).catch(function (e) { AN.busy = false; anRender(true); toast(e && e.error ? errMsg(e) : 'Invio non riuscito: controlla la connessione e riprova. Le risposte sono ancora qui.', true); });
+}
+function anClick(b) {
+  var act = b.dataset.an, D = AN.d, id = b.dataset.id, v = b.dataset.v;
+  if (act === 'app') { AN.sent = null; render(); return showPay(); }
+  if (AN.busy) return;
+  if (act === 'set') {
+    var d = anQs(D.step).filter(function (x) { return x.id === id; })[0];
+    if (!d.req && D.a[id] === v) delete D.a[id]; else D.a[id] = v;      // le facoltative si possono togliere
+    anSave(); anRender(true);
+    var t = !d.m && D.a[id] === 'SI' && document.getElementById('an-' + id + '_DETT'); if (t) t.focus({ preventScroll: true });
+    return;
+  }
+  if (act === 'multi') { var m = D.a[id + '_M'] || [], k = m.indexOf(v); if (k < 0) m.push(v); else m.splice(k, 1); D.a[id + '_M'] = m; anSave(); return anRender(true); }
+  if (act === 'home') { var was = D.v === 'step'; D.edit = false; anGo('home'); if (was) toast('Risposte salvate su questo telefono'); return; }
+  if (act === 'start') return anGo(D.ok[0] && D.ok[1] ? (D.max >= anSteps().length ? 'fine' : 'step') : 'privacy');
+  if (act === 'ok') return anGo(D.max >= anSteps().length ? 'fine' : 'step');
+  if (act === 'next') return anNext();
+  if (act === 'edit') { D.edit = true; D.tried[v] = true; return anGo('step', +v); }
+  if (act === 'send') return anSend();
+  if (act === 'prev') { if (D.v === 'fine') return anGo('step', anSteps().length - 1); if (D.edit) { D.edit = false; return anGo('fine'); } return D.step ? anGo('step', D.step - 1) : anGo('privacy'); }
+}
+function anInput(el) {
+  if (el.dataset.up) {            // maiuscolo mentre si scrive, senza spazi, tenendo il cursore dov'è
+    var c = el.selectionStart, w = el.value.slice(0, c).replace(/\s/g, '').length, v = el.value.replace(/\s/g, '').toUpperCase().slice(0, +el.dataset.up);
+    if (v !== el.value) { el.value = v; el.setSelectionRange(w, w); }
+  }
+  AN.d.a[el.dataset.af] = el.value; anSave();
+}
+
 /* ---------- Eventi ---------- */
 document.addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.an) return anClick(b);
   if (b.dataset.go) {
     if (b.dataset.go === 'nuovo') return newPlan();
     S.screen = b.dataset.go; return render();
@@ -673,6 +864,8 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('input', function (e) {
   var el = e.target;
+  if (el.dataset.af) return anInput(el);
+  if (el.dataset.ak) { AN.d.ok[+el.dataset.ak] = el.checked; anSave(); return anRender(true); }
   if (el.dataset.f) {
     S.form[el.dataset.f] = el.value;
     if (el.dataset.f === 'peso' && S.warnPeso) { S.warnPeso = null; var wb = document.querySelector('[data-act="saveDay"]'); if (wb) wb.textContent = 'Salva giornata'; var wn = wb && wb.previousElementSibling; if (wn && wn.classList.contains('warn')) wn.remove(); }
@@ -691,6 +884,7 @@ document.addEventListener('input', function (e) {
 
 /* ---------- PIN ---------- */
 function showPin(msg) {
+  document.getElementById('anFoot').hidden = true;
   document.getElementById('nav').hidden = true;
   document.getElementById('main').innerHTML = LOGO +
     '<form id="pinForm" class="stack" style="margin-top:8vh;gap:18px" autocomplete="off">' +
@@ -715,6 +909,7 @@ function showPin(msg) {
 }
 
 function fatal(e) {
+  document.getElementById('anFoot').hidden = true;
   document.getElementById('nav').hidden = true;
   document.getElementById('main').innerHTML = LOGO + '<div class="center">' + esc(errMsg(e)) + '</div>';
 }
