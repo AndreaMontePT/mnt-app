@@ -77,6 +77,8 @@ nav button.on{color:var(--acc)}
 .sq.on{background:var(--acc)}
 .modal{position:fixed;inset:0;background:rgba(5,3,2,.72);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
 .modal>div{width:100%;max-width:440px;background:var(--card);border:1px solid var(--edge);border-radius:24px;padding:22px 20px}
+.modal.pv{padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));align-items:stretch}.modal.pv>div{display:flex;flex-direction:column;gap:14px;min-height:0;padding:20px 18px}
+.pvtext{overflow-y:auto;min-height:0;flex:1;font-size:15px;line-height:1.55;color:var(--mute);outline:0;-webkit-overflow-scrolling:touch}.pvtext h1{font-size:24px;color:var(--ink)}.pvtext h2{font-size:17px;color:var(--ink);margin:22px 0 6px}.pvtext p{margin:10px 0}.pvtext ul{margin:8px 0;padding-left:20px}.pvtext li{margin:6px 0;overflow-wrap:anywhere}.pvtext dl{margin:8px 0}.pvtext dt{color:var(--ink);font-weight:700;margin-top:10px}.pvtext dd{margin:2px 0 0}
 .modal.late>div{border-color:var(--warn)}
 .paybar{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;border:1px solid var(--warn);background:#2A1608;border-radius:16px;padding:14px 16px;font-size:14px;font-weight:700}
 .dayrow{display:flex;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:11px 0;font-size:15px;color:var(--ink)}
@@ -177,6 +179,7 @@ function toast(msg, err) {
 }
 
 var ERR = {
+  INFORMATIVA_CAMBIATA: 'L’informativa è stata aggiornata: chiudi e riapri l’app per leggerla.',
   CONSENSO_MANCANTE: 'Per inviare servono tutte e due le conferme sulla privacy.',
   ANAMNESI_DA_COMPILARE: 'Prima compila l’anamnesi: chiudi e riapri l’app.',
   FILE_NON_COLLEGATO: 'Il tuo percorso non è ancora pronto. Riprova più tardi.',
@@ -219,6 +222,7 @@ var TYPE_LABEL = { ON: 'ON · ALLENAMENTO', OFF: 'OFF · RIPOSO', REFEED: 'REFEE
 /* ---------- Render ---------- */
 function render(keepScroll) {
   if (S.data.anamnesi || AN.sent) return anRender(keepScroll);
+  if (S.data.privacy) return pvRender(keepScroll);
   document.getElementById('anFoot').hidden = true;
   if (S.data.attesa) {
     document.getElementById('nav').hidden = true;
@@ -362,7 +366,7 @@ function viewAndamento() {
   }
   h += '<div class="stack" style="gap:8px">' + W.slice().reverse().map(function (w) {
     return '<div class="card row" style="padding:12px 14px;border-radius:16px;font-size:14px"><b style="width:74px">Dal ' + shortDate(w.monday) + '</b><span style="flex:1">' + dec1(w.peso) + ' kg</span>' + (hasMacro() ? '<span style="color:var(--mute);width:92px">' + thousands(w.kcal) + ' kcal</span>' : '') + '<span style="color:var(--mute);width:32px;text-align:right">' + w.logged + '/7</span></div>';
-  }).join('') + '</div></div>';
+  }).join('') + '</div>' + (S.data.percorso === 'NUTRIZIONE' ? '' : PV_LINK) + '</div>';
   return h;
 }
 /* Ultimi giorni uno per uno: il cliente vede subito che cosa ha inserito e che cosa manca. Toccando una riga la modifica. */
@@ -459,7 +463,7 @@ function viewPagamenti() {
   return h + '<div class="small" style="font-size:13px;line-height:1.5">Se non ti è ancora arrivata la fattura, aspetta di riceverla prima di pagare.<br>I pagamenti appena fatti compaiono qui quando il coach li registra.</div></div>';
 }
 function showPay(force) {
-  var r = rata(); if (!r) return;
+  var r = rata(); if (!r || S.data.privacy) return;       // prima l'informativa, poi il promemoria
   var key = 'mnt.pay.' + TOKEN, mark = r.date + '|' + S.data.today;
   if (!force) { try { if (localStorage.getItem(key) === mark) return; } catch (e) {} }
   try { localStorage.setItem(key, mark); } catch (e) {}
@@ -766,7 +770,7 @@ function anViews() {
   var D = anDraft(), st = anSteps(), P = S.data.anamnesi.privacy;
   if (D.v === 'privacy') return ['<h1>I tuoi dati</h1><p class="big">' + esc(P.intro) + '</p>' + (P.provvisorio ? '<div class="tag">Testi provvisori: solo per le prove</div>' : '') +
     [P.informativa, P.salute].map(function (t, i) { return '<label class="card chk"><input type="checkbox" data-ak="' + i + '"' + (D.ok[i] ? ' checked' : '') + '><span>' + esc(t) + '</span></label>'; }).join('') +
-    (/^https:\/\//.test(P.link) ? '<a href="' + esc(P.link) + '" target="_blank" rel="noopener" style="color:var(--acc);font-weight:700;font-size:14px;padding:10px 0">Leggi l’informativa</a>' : ''),
+    PV_LINK,
     anBtn('home', 'Indietro', 'ghost') + anBtn('ok', 'Continua', '', !(D.ok[0] && D.ok[1]))];
   if (D.v === 'step') { var s = st[D.step]; return ['<div><div class="row"><span class="small" style="font-size:13px">Passaggio ' + (D.step + 1) + ' di ' + st.length + '</span><button type="button" class="link" style="min-height:44px;font-size:14px" data-an="home">Continua dopo</button></div><div class="prog" aria-hidden="true">' +
     st.map(function (_, k) { return '<i class="' + (k <= D.step ? 'on' : '') + '"></i>'; }).join('') + '</div><h1 style="margin-top:12px">' + esc(s.t) + '</h1><div class="small" style="font-size:14px;margin-top:4px">' + esc(s.s) + '</div></div>' + anQs(D.step).map(anField).join(''),
@@ -837,6 +841,50 @@ function anInput(el) {
   AN.d.a[el.dataset.af] = el.value; anSave();
 }
 
+/* ---------- Informativa privacy ---------- */
+var PV = { ok: [false, false], busy: false };
+var PV_LINK = '<button type="button" class="link" style="min-height:44px;font-size:15px;align-self:flex-start" data-act="pvRead">Leggi l’informativa</button>';
+function pvRender(keep) {
+  var y = window.scrollY, P = S.data.privacy, f = document.getElementById('anFoot');
+  document.getElementById('nav').hidden = true;
+  document.getElementById('main').innerHTML = LOGO + '<div class="stack anam"><h1>La tua privacy</h1><p class="big">' + esc(P.introAttivi) + '</p>' + PV_LINK +
+    [P.informativa, P.salute].map(function (t, i) { return '<label class="card chk"><input type="checkbox" data-pk="' + i + '"' + (PV.ok[i] ? ' checked' : '') + '><span>' + esc(t) + '</span></label>'; }).join('') +
+    '<div class="small" style="font-size:14px;line-height:1.5">I dati che hai già inserito restano al loro posto. Se hai dubbi o non vuoi dare il consenso, scrivi al tuo coach prima di continuare.</div></div>';
+  f.innerHTML = '<button type="button" class="btn" data-act="pvOk"' + (PV.ok[0] && PV.ok[1] && !PV.busy ? '' : ' disabled') + '>' + (PV.busy ? 'Salvo…' : 'Conferma') + '</button>';
+  f.hidden = false;
+  window.scrollTo(0, keep ? y : 0);
+}
+function pvAccept() {
+  if (PV.busy || !(PV.ok[0] && PV.ok[1])) return;
+  PV.busy = true; pvRender(true);
+  call('acceptPrivacy', { versione: S.data.privacy.versione, informativa: PV.ok[0], salute: PV.ok[1] }).then(function (r) {
+    PV.busy = false;
+    if (!r.ok && r.error === 'NON_AUTENTICATO') { storeKey(null); return showPin(); }
+    if (!r.ok) throw r;
+    PV.ok = [false, false]; S.data.privacy = null; storeData(S.data); render(); showPay(); toast('Grazie, conferma salvata');
+  }).catch(function (e) { PV.busy = false; render(true); toast(e && e.error ? errMsg(e) : 'Conferma non salvata: controlla la connessione e riprova.', true); });
+}
+function pvBlock(b) {
+  if (b[0] === 'h') return '<h2>' + esc(b[1]) + '</h2>';
+  if (b[0] === 'l') return '<ul>' + b[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+  if (b[0] === 'r') return '<dl>' + b[1].map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>';
+  return '<p>' + esc(b[1]) + '</p>';
+}
+function pvShow(P) {
+  pvClose();
+  var m = document.createElement('div'); m.className = 'modal pv'; m.id = 'pvModal';
+  m.innerHTML = '<div role="dialog" aria-modal="true" aria-label="Informativa sulla privacy"><div class="pvtext" tabindex="0"><h1>Informativa sulla privacy</h1>' + P.testo.map(pvBlock).join('') + '</div><button type="button" class="btn" data-act="pvClose">Chiudi</button></div>';
+  document.body.appendChild(m); m.querySelector('.pvtext').focus({ preventScroll: true });
+}
+function pvClose() { var m = document.getElementById('pvModal'); if (m) m.remove(); }
+function pvRead() {
+  var P = S.data.anamnesi ? S.data.anamnesi.privacy : S.data.privacy;
+  if (P && P.testo) return pvShow(P);
+  toast('Apro l’informativa…');
+  call('privacy', {}).then(function (r) { if (!r.ok) throw r; document.getElementById('toast').hidden = true; pvShow(r.privacy); })
+    .catch(function (e) { toast(e && e.error ? errMsg(e) : 'Non riesco ad aprirla: controlla la connessione.', true); });
+}
+
 /* ---------- Eventi ---------- */
 document.addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
@@ -858,6 +906,9 @@ document.addEventListener('click', function (e) {
   if (a === 'toggleRefeed') { S.planRefeed = !S.planRefeed; return render(); }
   if (a === 'savePlan') return savePlan();
   if (a === 'saveQ') return saveQ();
+  if (a === 'pvRead') return pvRead();
+  if (a === 'pvClose') return pvClose();
+  if (a === 'pvOk') return pvAccept();
   if (a === 'closePay') { var pm = document.getElementById('payModal'); if (pm) pm.remove(); return; }
   if (a === 'editQ') return openQ(true);
   if (a === 'cancelQ') { S.qForm = null; return render(); }
@@ -866,6 +917,7 @@ document.addEventListener('input', function (e) {
   var el = e.target;
   if (el.dataset.af) return anInput(el);
   if (el.dataset.ak) { AN.d.ok[+el.dataset.ak] = el.checked; anSave(); return anRender(true); }
+  if (el.dataset.pk) { PV.ok[+el.dataset.pk] = el.checked; return pvRender(true); }
   if (el.dataset.f) {
     S.form[el.dataset.f] = el.value;
     if (el.dataset.f === 'peso' && S.warnPeso) { S.warnPeso = null; var wb = document.querySelector('[data-act="saveDay"]'); if (wb) wb.textContent = 'Salva giornata'; var wn = wb && wb.previousElementSibling; if (wn && wn.classList.contains('warn')) wn.remove(); }
