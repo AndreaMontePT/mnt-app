@@ -366,7 +366,7 @@ function viewAndamento() {
   }
   h += '<div class="stack" style="gap:8px">' + W.slice().reverse().map(function (w) {
     return '<div class="card row" style="padding:12px 14px;border-radius:16px;font-size:14px"><b style="width:74px">Dal ' + shortDate(w.monday) + '</b><span style="flex:1">' + dec1(w.peso) + ' kg</span>' + (hasMacro() ? '<span style="color:var(--mute);width:92px">' + thousands(w.kcal) + ' kcal</span>' : '') + '<span style="color:var(--mute);width:32px;text-align:right">' + w.logged + '/7</span></div>';
-  }).join('') + '</div>' + (S.data.percorso === 'NUTRIZIONE' ? '' : PV_LINK) + '</div>';
+  }).join('') + '</div></div>';
   return h;
 }
 /* Ultimi giorni uno per uno: il cliente vede subito che cosa ha inserito e che cosa manca. Toccando una riga la modifica. */
